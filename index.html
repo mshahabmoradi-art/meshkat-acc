@@ -228,7 +228,7 @@
       font-size: 13.5px; font-weight: 700; border-top: 1px solid #cbd5e1; transition: opacity 0.6s ease;
     }
 
-    /* 🆕 دکمه سه‌خط برای جمع کردن هدر در موبایل */
+    /* دکمه سه‌خط برای جمع کردن هدر در موبایل */
     #mobileHeaderToggle {
       display: none;
       position: fixed;
@@ -254,7 +254,7 @@
     @media (max-width: 767px) {
       #mobileHeaderToggle { display: flex; }
       header {
-        padding-left: 62px; /* فضای خالی برای دکمه سه‌خط */
+        padding-left: 62px;
         max-height: 300px;
         overflow: hidden;
         transition: max-height 0.3s ease, opacity 0.25s ease, padding 0.25s ease;
@@ -329,7 +329,7 @@
   </div>
 </div>
 
-<!-- 🆕 دکمه سه‌خط برای نمایش/مخفی کردن هدر در موبایل -->
+<!-- دکمه سه‌خط برای نمایش/مخفی کردن هدر در موبایل -->
 <button id="mobileHeaderToggle" onclick="toggleMobileHeader()" aria-label="نمایش/مخفی کردن هدر" title="نمایش/مخفی کردن هدر">☰</button>
 
 <header>
@@ -355,7 +355,7 @@
   </div>
 
   <div class="tabs">
-    <button class="tab-btn active" id="btn-tab-debtors" onclick="switchTab('debtors', this)">لیست بدهکاران و ایتا</button>
+    <button class="tab-btn active" id="btn-tab-debtors" onclick="switchTab('debtors', this)">لیست بدهکاران و ایتا/پیامک</button>
     <button class="tab-btn" id="btn-tab-all" onclick="switchTab('all', this)">همه دانش‌آموزان و ترم‌ها</button>
     <button class="tab-btn" id="btn-tab-add" onclick="switchTab('add', this)">+ ثبت شهریه و قسط</button>
     <button class="tab-btn" id="btn-tab-sync" onclick="requestProtectedTab('sync', this)">تنظیمات، اکسل، پشتیبان و انتقال ترم</button>
@@ -364,7 +364,7 @@
   <!-- تب بدهکاران -->
   <div id="tab-debtors" class="card">
     <div class="card-header">
-      <h2>دانش‌آموزان بدهکار و یادآوری ایتا</h2>
+      <h2>دانش‌آموزان بدهکار و یادآوری ایتا/پیامک</h2>
       <button class="btn-success btn-sm" onclick="exportDebtorsXLSX()">خروجی اکسل بدهکاران (.xlsx)</button>
     </div>
     <div class="filter-bar">
@@ -387,7 +387,7 @@
             <th>پرداختی</th>
             <th>مانده بدهی</th>
             <th>اقساط / سررسید</th>
-            <th>یادآوری ایتا و واریز</th>
+            <th>یادآوری و واریز</th>
           </tr>
         </thead>
         <tbody id="debtorsTable"></tbody>
@@ -440,7 +440,7 @@
     </div>
     <div class="form-grid">
       <div><label>نام و نام خانوادگی دانش‌آموز</label><input type="text" id="stName" placeholder="مثلاً: سارا محمدی" /></div>
-      <div><label>شماره موبایل دانش‌آموز (جهت ایتا)</label><input type="tel" id="stPhone" placeholder="09121234567" /></div>
+      <div><label>شماره موبایل دانش‌آموز (جهت ایتا/پیامک)</label><input type="tel" id="stPhone" placeholder="09121234567" /></div>
       <div><label>انتخاب ترم از لیست</label><select id="stTerm" class="term-select"></select></div>
       <div><label>مبلغ کل شهریه (تومان)</label><input type="number" id="stTotalFee" placeholder="4000000" /></div>
       <div><label>مبلغ پیش‌پرداخت (تومان)</label><input type="number" id="stInitAmount" value="0" /></div>
@@ -528,13 +528,13 @@
 
     <hr style="border:none; border-top:1px solid var(--border); margin:18px 0;" />
 
-    <div class="section-title">۶. شماره کارت جهت واریز (نمایش در پیام یادآوری ایتا)</div>
+    <div class="section-title">۶. شماره کارت جهت واریز (نمایش در پیام یادآوری ایتا و پیامک)</div>
     <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
       <input type="text" id="cardNumberInput" placeholder="مثلاً: 6037-9911-1234-5678" style="max-width:340px;" />
       <button class="btn-primary btn-sm" onclick="saveCardNumber()">ذخیره شماره کارت</button>
     </div>
     <p style="font-size:12.5px; color:var(--muted); margin-top:6px; line-height:1.7;">
-      این شماره در متن پیام یادآوری ایتا درج می‌شود. با خط تیره یا بدون خط تیره قابل ثبت است.
+      این شماره در متن پیام یادآوری ایتا و پیامک درج می‌شود. با خط تیره یا بدون خط تیره قابل ثبت است.
     </p>
 
     <hr style="border:none; border-top:1px solid var(--border); margin:18px 0;" />
@@ -738,15 +738,13 @@
   function saveCardNumber() {
     cardNumber = document.getElementById('cardNumberInput').value.trim();
     localStorage.setItem(CARD_KEY, cardNumber);
-    alert('شماره کارت با موفقیت ذخیره شد. این شماره در متن پیام ایتا درج می‌شود.');
+    alert('شماره کارت با موفقیت ذخیره شد. این شماره در متن پیام ایتا و پیامک درج می‌شود.');
   }
 
-  // 🆕 دکمه سه‌خط برای نمایش/مخفی کردن هدر در موبایل
   function toggleMobileHeader() {
     document.body.classList.toggle('header-hidden');
   }
 
-  // مدیریت timestamp (جلوگیری از overwrite داده جدیدتر)
   function touchStudent(st) { st.updatedAt = Date.now(); }
 
   function getLocalDataTimestamp() {
@@ -834,7 +832,6 @@
     if (ghConfig.owner && ghConfig.repo && ghConfig.token) {
       await syncPullFromGitHub(false);
     } else {
-      // ✅ رمز لو نمی‌رود
       alert('تنظیمات گیت‌هاب هنوز وارد نشده است. با کد مخصوص وارد تب «تنظیمات» شوید.');
     }
   }
@@ -1395,6 +1392,96 @@
     }
   }
 
+  // =========================================================
+  // ارسال پیامک با پیش‌پر کردن شماره و متن در اپ پیامک گوشی
+  // =========================================================
+  function sendSmsReminder(id) {
+    const st = students.find(s => s.id === id);
+    if (!st) return;
+
+    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth < 768;
+    if (!isMobile) {
+      alert('ارسال پیامک فقط در گوشی موبایل قابل انجام است.');
+      return;
+    }
+
+    let phone = normalizeDigits(st.phone || '').replace(/[^\d+]/g, '');
+    if (!phone || phone.length < 8) {
+      alert('شماره تماس معتبری برای این دانش‌آموز ثبت نشده است. لطفاً ابتدا پرونده را ویرایش و شماره را وارد کنید.');
+      return;
+    }
+
+    const paid = getTotalPaid(st);
+    const debt = getDebt(st);
+    const prevBal = getPrevBalance(st);
+    const totalFee = Number(st.totalFee) || 0;
+    const today = getTodayJalali();
+    const info = getInstallmentInfo(st);
+
+    const lines = [];
+    lines.push(`سلام ${st.name} عزیز،`);
+    lines.push(`یادآوری شهریه مشکات (${st.term}) - ${today}`);
+    lines.push('');
+    lines.push(`کل شهریه: ${formatMoney(totalFee)}`);
+    if (prevBal > 0) lines.push(`مانده قبلی: ${formatMoney(prevBal)}`);
+    else if (prevBal < 0) lines.push(`بستانکاری: ${formatMoney(Math.abs(prevBal))}`);
+    lines.push(`پرداختی: ${formatMoney(paid)}`);
+    lines.push(`مانده بدهی: ${formatMoney(debt)}`);
+    lines.push('');
+    if (info.currentItem) {
+      lines.push(`قسط کنونی: ${formatMoney(info.currentItem.amount)} (سررسید: ${info.currentItem.dueDate})`);
+      lines.push(`باقیمانده قسط کنونی: ${formatMoney(info.remainingOfCurrent)}`);
+    }
+    if (info.nextItem) {
+      lines.push(`قسط بعدی: ${formatMoney(info.nextItem.amount)} (${info.nextItem.dueDate})`);
+    }
+    lines.push('');
+    if (cardNumber) {
+      lines.push(`شماره کارت جهت واریز:`);
+      lines.push(cardNumber);
+      lines.push('');
+    }
+    if (debt > 0) {
+      const payNow = info.currentItem ? info.remainingOfCurrent : debt;
+      lines.push(`لطفاً نسبت به واریز مبلغ قسط کنونی (${formatMoney(payNow)}) اقدام فرمایید و پس از واریز، تصویر فیش را برای ما ارسال نمایید.`);
+    } else if (debt < 0) {
+      lines.push(`حساب شما بستانکار است. جهت اطلاعات بیشتر با آموزشگاه در تماس باشید.`);
+    } else {
+      lines.push(`حساب شما تسویه است. با تشکر از همراهی شما.`);
+    }
+    lines.push(`با تشکر، آموزشگاه مشکات`);
+
+    const message = lines.join('\n');
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(message).catch(() => {});
+    }
+
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+    const encodedBody = encodeURIComponent(message);
+    const smsUrl = isIOS
+      ? `sms:${phone}&body=${encodedBody}`
+      : `sms:${phone}?body=${encodedBody}`;
+
+    const preview =
+      `📱 ارسال پیامک به:\n` +
+      `👤 ${st.name}\n` +
+      `📞 ${phone}\n` +
+      `──────────────────────\n` +
+      `مبلغ قسط کنونی: ${info.currentItem ? formatMoney(info.remainingOfCurrent) : '—'}\n` +
+      `مانده کل بدهی: ${formatMoney(debt)}\n` +
+      `شماره کارت: ${cardNumber || '⚠️ در تنظیمات ثبت نشده'}\n` +
+      `──────────────────────\n` +
+      `✅ متن پیام در کلیپ‌بورد کپی شد.\n` +
+      `اکنون اپلیکیشن پیامک گوشی باز می‌شود؛\n` +
+      `لطفاً دکمه «ارسال» را در اپ پیامک بزنید.\n\n` +
+      `ادامه می‌دهید؟`;
+
+    if (confirm(preview)) {
+      window.location.href = smsUrl;
+    }
+  }
+
   function openLedgerModal(id) {
     activeLedgerStudentId = id;
     const st = students.find(s => s.id === id);
@@ -1799,7 +1886,8 @@
           <td style="font-size:12px;">${instStr}</td>
           <td>
             <div class="action-group">
-              <button class="btn-warning btn-sm" onclick="sendEitaReminder('${st.id}')">ارسال به ایتا</button>
+              <button class="btn-warning btn-sm" onclick="sendEitaReminder('${st.id}')">📢 ایتا</button>
+              <button class="btn-success btn-sm" onclick="sendSmsReminder('${st.id}')">📱 پیامک</button>
               <button class="btn-primary btn-sm" onclick="openPayModal('${st.id}')">+ واریز</button>
               <button class="btn-dark btn-sm" onclick="openLedgerModal('${st.id}')">ریز و پرینت</button>
             </div>
@@ -1854,6 +1942,8 @@
           <td>${badge}</td>
           <td>
             <div class="action-group">
+              <button class="btn-warning btn-sm" onclick="sendEitaReminder('${st.id}')">📢 ایتا</button>
+              <button class="btn-success btn-sm" onclick="sendSmsReminder('${st.id}')">📱 پیامک</button>
               <button class="btn-primary btn-sm" onclick="openPayModal('${st.id}')">واریزی</button>
               <button class="btn-warning btn-sm" onclick="openEditStudentModal('${st.id}')">ویرایش</button>
               <button class="btn-dark btn-sm" onclick="openLedgerModal('${st.id}')">ریز و پرینت</button>
