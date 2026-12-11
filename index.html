@@ -228,7 +228,6 @@
       font-size: 13.5px; font-weight: 700; border-top: 1px solid #cbd5e1; transition: opacity 0.6s ease;
     }
 
-    /* دکمه سه‌خط برای جمع کردن هدر در موبایل */
     #mobileHeaderToggle {
       display: none;
       position: fixed;
@@ -284,7 +283,6 @@
 </head>
 <body>
 
-<!-- صفحه قفل پین -->
 <div id="lockScreen">
   <div class="lock-card">
     <h2>سامانه حسابداری شهریه آموزشگاه مشکات</h2>
@@ -298,7 +296,6 @@
   </div>
 </div>
 
-<!-- مودال همگام‌سازی ابتدای ورود -->
 <div id="startupSyncModal" class="modal-backdrop">
   <div class="modal-box" style="max-width:440px; text-align:center;">
     <h3 style="margin-top:0; color:var(--primary-dark);">همگام‌سازی اطلاعات با ابر پشتیبان (گیت‌هاب)</h3>
@@ -312,7 +309,6 @@
   </div>
 </div>
 
-<!-- مودال احراز هویت تنظیمات -->
 <div id="adminPinModal" class="modal-backdrop">
   <div class="modal-box" style="max-width:380px; text-align:center;">
     <h3 style="margin-top:0;">دسترسی به بخش تنظیمات و پشتیبان</h3>
@@ -329,7 +325,6 @@
   </div>
 </div>
 
-<!-- دکمه سه‌خط برای نمایش/مخفی کردن هدر در موبایل -->
 <button id="mobileHeaderToggle" onclick="toggleMobileHeader()" aria-label="نمایش/مخفی کردن هدر" title="نمایش/مخفی کردن هدر">☰</button>
 
 <header>
@@ -361,7 +356,6 @@
     <button class="tab-btn" id="btn-tab-sync" onclick="requestProtectedTab('sync', this)">تنظیمات، اکسل، پشتیبان و انتقال ترم</button>
   </div>
 
-  <!-- تب بدهکاران -->
   <div id="tab-debtors" class="card">
     <div class="card-header">
       <h2>دانش‌آموزان بدهکار و یادآوری ایتا/پیامک</h2>
@@ -395,7 +389,6 @@
     </div>
   </div>
 
-  <!-- تب همه دانش‌آموزان -->
   <div id="tab-all" class="card hidden">
     <div class="card-header">
       <h2>دفتر کل حساب دانش‌آموزان (بدهکار / بستانکار)</h2>
@@ -433,7 +426,6 @@
     </div>
   </div>
 
-  <!-- تب ثبت -->
   <div id="tab-add" class="card hidden">
     <div class="card-header">
       <h2>ثبت دانش‌آموز، پیش‌پرداخت و قسط‌بندی ترم</h2>
@@ -466,7 +458,6 @@
     </div>
   </div>
 
-  <!-- تب تنظیمات + انتقال ترم -->
   <div id="tab-sync" class="card hidden">
     <div class="card-header">
       <h2>تنظیمات، ورود/خروجی اکسل، مدیریت ترم‌ها و همگام‌سازی</h2>
@@ -607,7 +598,6 @@
   </div>
 </div>
 
-<!-- مودال ویرایش -->
 <div id="editStudentModal" class="modal-backdrop">
   <div class="modal-box">
     <h3 style="margin-top:0;">ویرایش اطلاعات و شهریه دانش‌آموز</h3>
@@ -631,7 +621,6 @@
   </div>
 </div>
 
-<!-- مودال پرداخت -->
 <div id="payModal" class="modal-backdrop">
   <div class="modal-box">
     <h3 id="payModalTitle" style="margin-top:0;">ثبت واریزی</h3>
@@ -661,7 +650,6 @@
   </div>
 </div>
 
-<!-- مودال دفتر -->
 <div id="ledgerModal" class="modal-backdrop">
   <div class="modal-box" style="max-width:740px;">
     <h3 id="ledgerTitle" style="margin-top:0;">ریز کل واریزی‌ها</h3>
@@ -973,7 +961,7 @@
         try {
           const remoteObj = JSON.parse(base64ToUtf8(existing.content));
           remoteTs = Number(remoteObj.updatedAtMs) || 0;
-        } catch (_) { /* فایل خالی */ }
+        } catch (_) { }
       }
 
       const localTs = getLocalDataTimestamp();
@@ -1292,6 +1280,7 @@
     openLedgerModal(studentId);
   }
 
+  // متن ایتا (بدون تغییر)
   function sendEitaReminder(id) {
     const st = students.find(s => s.id === id);
     if (!st) return;
@@ -1393,6 +1382,37 @@
   }
 
   // =========================================================
+  // ساخت متن پیامک کوتاه (حداکثر ۱۸۰ کاراکتر)
+  // =========================================================
+  function buildSmsText(st) {
+    const info = getInstallmentInfo(st);
+    const debt = getDebt(st);
+    const instAmt = info.currentItem ? info.remainingOfCurrent : Math.max(0, debt);
+    const sep = (n) => Number(n || 0).toLocaleString('en-US'); // 1,500,000
+    const digits = (cardNumber || '').replace(/[^\d]/g, '');
+    const cardFmt = digits.length === 16
+      ? `${digits.slice(0, 4)}-${digits.slice(4, 8)}-${digits.slice(8, 12)}-${digits.slice(12)}`
+      : (cardNumber || 'ثبت نشده');
+
+    const debtPart = debt > 0
+      ? `بدهی کل ${sep(debt)} تومان`
+      : (debt < 0 ? `بستانکار ${sep(Math.abs(debt))} تومان` : 'حساب تسویه');
+
+    // سه نسخه از کامل به کوتاه
+    const variants = [
+      `مشکات: ${st.name}؛ قسط کنونی ${sep(instAmt)} تومان، ${debtPart}. کارت ${cardFmt}. لطفاً فیش واریزی را ارسال کنید.`,
+      `مشکات: ${st.name}؛ قسط ${sep(instAmt)}ت، ${debtPart.replace(' تومان', 'ت')}. کارت ${cardFmt}. فیش واریزی را بفرستید.`,
+      `مشکات|${st.name}|قسط:${instAmt}|بدهی:${Math.max(0, debt)}|کارت:${digits || (cardNumber || '')}|فیش را بفرستید`
+    ];
+
+    for (const v of variants) {
+      if (Array.from(v).length <= 180) return v;
+    }
+    // در بدترین حالت: برش تا ۱۸۰ کاراکتر
+    return Array.from(variants[variants.length - 1]).slice(0, 180).join('');
+  }
+
+  // =========================================================
   // ارسال پیامک با پیش‌پر کردن شماره و متن در اپ پیامک گوشی
   // =========================================================
   function sendSmsReminder(id) {
@@ -1411,47 +1431,9 @@
       return;
     }
 
-    const paid = getTotalPaid(st);
-    const debt = getDebt(st);
-    const prevBal = getPrevBalance(st);
-    const totalFee = Number(st.totalFee) || 0;
-    const today = getTodayJalali();
-    const info = getInstallmentInfo(st);
-
-    const lines = [];
-    lines.push(`سلام ${st.name} عزیز،`);
-    lines.push(`یادآوری شهریه مشکات (${st.term}) - ${today}`);
-    lines.push('');
-    lines.push(`کل شهریه: ${formatMoney(totalFee)}`);
-    if (prevBal > 0) lines.push(`مانده قبلی: ${formatMoney(prevBal)}`);
-    else if (prevBal < 0) lines.push(`بستانکاری: ${formatMoney(Math.abs(prevBal))}`);
-    lines.push(`پرداختی: ${formatMoney(paid)}`);
-    lines.push(`مانده بدهی: ${formatMoney(debt)}`);
-    lines.push('');
-    if (info.currentItem) {
-      lines.push(`قسط کنونی: ${formatMoney(info.currentItem.amount)} (سررسید: ${info.currentItem.dueDate})`);
-      lines.push(`باقیمانده قسط کنونی: ${formatMoney(info.remainingOfCurrent)}`);
-    }
-    if (info.nextItem) {
-      lines.push(`قسط بعدی: ${formatMoney(info.nextItem.amount)} (${info.nextItem.dueDate})`);
-    }
-    lines.push('');
-    if (cardNumber) {
-      lines.push(`شماره کارت جهت واریز:`);
-      lines.push(cardNumber);
-      lines.push('');
-    }
-    if (debt > 0) {
-      const payNow = info.currentItem ? info.remainingOfCurrent : debt;
-      lines.push(`لطفاً نسبت به واریز مبلغ قسط کنونی (${formatMoney(payNow)}) اقدام فرمایید و پس از واریز، تصویر فیش را برای ما ارسال نمایید.`);
-    } else if (debt < 0) {
-      lines.push(`حساب شما بستانکار است. جهت اطلاعات بیشتر با آموزشگاه در تماس باشید.`);
-    } else {
-      lines.push(`حساب شما تسویه است. با تشکر از همراهی شما.`);
-    }
-    lines.push(`با تشکر، آموزشگاه مشکات`);
-
-    const message = lines.join('\n');
+    const message = buildSmsText(st);
+    const charCount = Array.from(message).length;
+    const smsParts = Math.ceil(charCount / 70);
 
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(message).catch(() => {});
@@ -1468,13 +1450,12 @@
       `👤 ${st.name}\n` +
       `📞 ${phone}\n` +
       `──────────────────────\n` +
-      `مبلغ قسط کنونی: ${info.currentItem ? formatMoney(info.remainingOfCurrent) : '—'}\n` +
-      `مانده کل بدهی: ${formatMoney(debt)}\n` +
-      `شماره کارت: ${cardNumber || '⚠️ در تنظیمات ثبت نشده'}\n` +
+      `${message}\n` +
       `──────────────────────\n` +
-      `✅ متن پیام در کلیپ‌بورد کپی شد.\n` +
-      `اکنون اپلیکیشن پیامک گوشی باز می‌شود؛\n` +
-      `لطفاً دکمه «ارسال» را در اپ پیامک بزنید.\n\n` +
+      `طول متن: ${charCount} کاراکتر (حدود ${smsParts} پیامک)\n` +
+      `✅ متن در کلیپ‌بورد کپی شد.\n` +
+      `اکنون اپلیکیشن پیامک باز می‌شود؛\n` +
+      `لطفاً دکمه «ارسال» را بزنید.\n\n` +
       `ادامه می‌دهید؟`;
 
     if (confirm(preview)) {
@@ -1960,14 +1941,12 @@
     document.getElementById('statDebtorsCount').innerText = debtorsCount + ' نفر';
   }
 
-  // بستن مودال‌ها با کلیک بیرون
   document.querySelectorAll('.modal-backdrop').forEach(modal => {
     modal.addEventListener('click', function(e) {
       if (e.target === this) this.style.display = 'none';
     });
   });
 
-  // Init
   document.getElementById('todayJalaliBar').innerText = 'تاریخ شمسی امروز: ' + getTodayJalaliDisplay() + ' (' + getTodayJalali() + ')';
   document.getElementById('ghOwnerInput').value = ghConfig.owner || '';
   document.getElementById('ghRepoInput').value = ghConfig.repo || '';
