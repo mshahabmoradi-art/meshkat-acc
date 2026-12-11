@@ -228,6 +228,50 @@
       font-size: 13.5px; font-weight: 700; border-top: 1px solid #cbd5e1; transition: opacity 0.6s ease;
     }
 
+    /* 🆕 دکمه سه‌خط برای جمع کردن هدر در موبایل */
+    #mobileHeaderToggle {
+      display: none;
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      z-index: 30;
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.22);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      font-size: 22px;
+      font-weight: bold;
+      cursor: pointer;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      transition: background 0.2s, border-color 0.2s;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    @media (max-width: 767px) {
+      #mobileHeaderToggle { display: flex; }
+      header {
+        padding-left: 62px; /* فضای خالی برای دکمه سه‌خط */
+        max-height: 300px;
+        overflow: hidden;
+        transition: max-height 0.3s ease, opacity 0.25s ease, padding 0.25s ease;
+      }
+      body.header-hidden header {
+        max-height: 0;
+        padding-top: 0;
+        padding-bottom: 0;
+        opacity: 0;
+        pointer-events: none;
+      }
+      body.header-hidden #mobileHeaderToggle {
+        background: rgba(30, 58, 138, 0.92);
+        border-color: rgba(255, 255, 255, 0.45);
+      }
+    }
+
     @media print {
       body * { visibility: hidden; }
       #receiptPrintArea, #receiptPrintArea * { visibility: visible; }
@@ -284,6 +328,9 @@
     </div>
   </div>
 </div>
+
+<!-- 🆕 دکمه سه‌خط برای نمایش/مخفی کردن هدر در موبایل -->
+<button id="mobileHeaderToggle" onclick="toggleMobileHeader()" aria-label="نمایش/مخفی کردن هدر" title="نمایش/مخفی کردن هدر">☰</button>
 
 <header>
   <div class="header-top">
@@ -481,7 +528,6 @@
 
     <hr style="border:none; border-top:1px solid var(--border); margin:18px 0;" />
 
-    <!-- ✅ شماره کارت (جدید) -->
     <div class="section-title">۶. شماره کارت جهت واریز (نمایش در پیام یادآوری ایتا)</div>
     <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
       <input type="text" id="cardNumberInput" placeholder="مثلاً: 6037-9911-1234-5678" style="max-width:340px;" />
@@ -643,6 +689,7 @@
   const LOGIN_PIN_KEY = 'meshkat_login_pin_v1';
   const ADMIN_SECTION_PIN = '1994';
   const CARD_KEY = 'meshkat_card_number_v1';
+  const LOCAL_TS_KEY = 'meshkat_local_updated_at';
 
   let students = JSON.parse(localStorage.getItem(DB_KEY) || '[]');
   let accounts = JSON.parse(localStorage.getItem(ACC_KEY) || '["حساب جاری آموزشگاه مشکات","کارت‌خوان دفتر مشکات"]');
@@ -662,30 +709,16 @@
       .trim();
   }
 
-  function getPrevBalance(st) {
-    return Number(st.balanceFromPreviousTerm) || 0;
-  }
+  function getPrevBalance(st) { return Number(st.balanceFromPreviousTerm) || 0; }
+  function getTotalOwed(st) { return Number(st.totalFee || 0) + getPrevBalance(st); }
+  function getTotalPaid(st) { return (st.payments || []).reduce((acc, p) => acc + Number(p.amount || 0), 0); }
+  function getDebt(st) { return getTotalOwed(st) - getTotalPaid(st); }
 
-  function getTotalOwed(st) {
-    return Number(st.totalFee || 0) + getPrevBalance(st);
-  }
-
-  function getTotalPaid(st) {
-    return (st.payments || []).reduce((acc, p) => acc + Number(p.amount || 0), 0);
-  }
-
-  function getDebt(st) {
-    return getTotalOwed(st) - getTotalPaid(st);
-  }
-
-  // محاسبه قسط کنونی، باقیمانده قسط کنونی و قسط بعدی
   function getInstallmentInfo(st) {
     const installments = [...(st.installments || [])].sort((a, b) =>
       (a.dueDate || '9999/99/99').localeCompare(b.dueDate || '9999/99/99')
     );
-    if (installments.length === 0) {
-      return { currentItem: null, remainingOfCurrent: 0, nextItem: null };
-    }
+    if (installments.length === 0) return { currentItem: null, remainingOfCurrent: 0, nextItem: null };
     let paidPool = getTotalPaid(st);
     for (let i = 0; i < installments.length; i++) {
       const inst = installments[i];
@@ -706,6 +739,38 @@
     cardNumber = document.getElementById('cardNumberInput').value.trim();
     localStorage.setItem(CARD_KEY, cardNumber);
     alert('شماره کارت با موفقیت ذخیره شد. این شماره در متن پیام ایتا درج می‌شود.');
+  }
+
+  // 🆕 دکمه سه‌خط برای نمایش/مخفی کردن هدر در موبایل
+  function toggleMobileHeader() {
+    document.body.classList.toggle('header-hidden');
+  }
+
+  // مدیریت timestamp (جلوگیری از overwrite داده جدیدتر)
+  function touchStudent(st) { st.updatedAt = Date.now(); }
+
+  function getLocalDataTimestamp() {
+    let maxTs = Number(localStorage.getItem(LOCAL_TS_KEY) || 0);
+    students.forEach(s => { if (s.updatedAt && s.updatedAt > maxTs) maxTs = s.updatedAt; });
+    return maxTs;
+  }
+
+  function setLocalDataTimestamp(ts) {
+    localStorage.setItem(LOCAL_TS_KEY, String(ts || Date.now()));
+  }
+
+  function confirmOverwrite(localTs, remoteTs, actionLabel) {
+    const fmt = (ts) => ts ? new Date(ts).toLocaleString('fa-IR') : 'نامشخص';
+    const localNewer = localTs > remoteTs;
+    const msg =
+      `⚠️ هشدار تداخل داده‌ها\n\n` +
+      `آخرین تغییر محلی: ${fmt(localTs)}\n` +
+      `آخرین تغییر در گیت‌هاب: ${fmt(remoteTs)}\n\n` +
+      (localNewer
+        ? `⛔ داده‌های محلی شما جدیدتر از ابری است. اگر ادامه دهید، نسخه ابری با نسخه محلی جایگزین می‌شود.`
+        : `ℹ️ داده‌های ابری جدیدتر از محلی است. اگر ادامه دهید، نسخه محلی با نسخه ابری جایگزین می‌شود.`) +
+      `\n\nآیا «${actionLabel}» را تأیید می‌کنید؟`;
+    return confirm(msg);
   }
 
   function togglePinVisibility(inputId, btn) {
@@ -769,6 +834,7 @@
     if (ghConfig.owner && ghConfig.repo && ghConfig.token) {
       await syncPullFromGitHub(false);
     } else {
+      // ✅ رمز لو نمی‌رود
       alert('تنظیمات گیت‌هاب هنوز وارد نشده است. با کد مخصوص وارد تب «تنظیمات» شوید.');
     }
   }
@@ -806,14 +872,13 @@
     } catch { return getTodayJalali(); }
   }
 
-  function formatMoney(num) {
-    return Number(num || 0).toLocaleString('fa-IR') + ' تومان';
-  }
+  function formatMoney(num) { return Number(num || 0).toLocaleString('fa-IR') + ' تومان'; }
 
   function saveAll(markUnsynced = true) {
     localStorage.setItem(DB_KEY, JSON.stringify(students));
     localStorage.setItem(ACC_KEY, JSON.stringify(accounts));
     localStorage.setItem(TERMS_KEY, JSON.stringify(termsList));
+    setLocalDataTimestamp(Date.now());
     if (markUnsynced) setUnsyncedState(true);
     renderTermsUI();
     renderAccountsSelects();
@@ -894,17 +959,51 @@
       return;
     }
     const ind = document.getElementById('syncIndicator');
-    ind.innerText = 'در حال ارسال به گیت‌هاب...';
+    ind.innerText = 'در حال بررسی وضعیت ابری...';
     const apiUrl = `https://api.github.com/repos/${encodeURIComponent(ghConfig.owner)}/${encodeURIComponent(ghConfig.repo)}/contents/${encodeURIComponent(ghConfig.path)}`;
-    const headers = { 'Authorization': `Bearer ${ghConfig.token}`, 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' };
+    const headers = {
+      'Authorization': `Bearer ${ghConfig.token}`,
+      'Accept': 'application/vnd.github+json',
+      'Content-Type': 'application/json'
+    };
     try {
       let sha = undefined;
+      let remoteTs = 0;
       const getRes = await fetch(apiUrl, { headers });
-      if (getRes.ok) { const existing = await getRes.json(); sha = existing.sha; }
-      const payloadObj = { students, accounts, termsList, cardNumber, updatedAt: getTodayJalali() + ' ' + new Date().toLocaleTimeString('fa-IR') };
-      const body = { message: `Update tuition data (${getTodayJalali()})`, content: utf8ToBase64(JSON.stringify(payloadObj, null, 2)), ...(sha ? { sha } : {}) };
+      if (getRes.ok) {
+        const existing = await getRes.json();
+        sha = existing.sha;
+        try {
+          const remoteObj = JSON.parse(base64ToUtf8(existing.content));
+          remoteTs = Number(remoteObj.updatedAtMs) || 0;
+        } catch (_) { /* فایل خالی */ }
+      }
+
+      const localTs = getLocalDataTimestamp();
+      if (!silent && remoteTs > 0 && localTs > 0 && remoteTs > localTs) {
+        const proceed = confirmOverwrite(localTs, remoteTs, 'ارسال به گیت‌هاب (جایگزینی ابری با محلی)');
+        if (!proceed) { ind.innerText = 'لغو شد (نسخه ابری حفظ شد)'; return; }
+      }
+
+      ind.innerText = 'در حال ارسال به گیت‌هاب...';
+      const now = Date.now();
+      setLocalDataTimestamp(now);
+
+      const payloadObj = {
+        students, accounts, termsList, cardNumber,
+        updatedAt: getTodayJalali() + ' ' + new Date().toLocaleTimeString('fa-IR'),
+        updatedAtMs: now
+      };
+      const body = {
+        message: `Update tuition data (${getTodayJalali()})`,
+        content: utf8ToBase64(JSON.stringify(payloadObj, null, 2)),
+        ...(sha ? { sha } : {})
+      };
       const putRes = await fetch(apiUrl, { method: 'PUT', headers, body: JSON.stringify(body) });
-      if (!putRes.ok) { const errData = await putRes.json().catch(() => ({})); throw new Error(errData.message || ('HTTP ' + putRes.status)); }
+      if (!putRes.ok) {
+        const errData = await putRes.json().catch(() => ({}));
+        throw new Error(errData.message || ('HTTP ' + putRes.status));
+      }
       setUnsyncedState(false);
       if (!silent) alert('اطلاعات با موفقیت در گیت‌هاب ذخیره شد.');
     } catch (err) {
@@ -922,24 +1021,39 @@
     ind.innerText = 'در حال دریافت از گیت‌هاب...';
     const apiUrl = `https://api.github.com/repos/${encodeURIComponent(ghConfig.owner)}/${encodeURIComponent(ghConfig.repo)}/contents/${encodeURIComponent(ghConfig.path)}`;
     try {
-      const res = await fetch(apiUrl, { headers: { 'Authorization': `Bearer ${ghConfig.token}`, 'Accept': 'application/vnd.github+json' } });
-      if (!res.ok) { const errData = await res.json().catch(() => ({})); throw new Error(errData.message || ('HTTP ' + res.status)); }
+      const res = await fetch(apiUrl, {
+        headers: { 'Authorization': `Bearer ${ghConfig.token}`, 'Accept': 'application/vnd.github+json' }
+      });
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.message || ('HTTP ' + res.status));
+      }
       const fileData = await res.json();
       const decoded = JSON.parse(base64ToUtf8(fileData.content));
-      if (decoded && Array.isArray(decoded.students)) {
-        students = decoded.students;
-        if (Array.isArray(decoded.accounts)) accounts = decoded.accounts;
-        if (Array.isArray(decoded.termsList) && decoded.termsList.length) termsList = decoded.termsList;
-        if (typeof decoded.cardNumber === 'string') {
-          cardNumber = decoded.cardNumber;
-          localStorage.setItem(CARD_KEY, cardNumber);
-          const cardInp = document.getElementById('cardNumberInput');
-          if (cardInp) cardInp.value = cardNumber;
-        }
-        saveAll(false);
-        setUnsyncedState(false);
-        if (!silent) alert('آخرین اطلاعات از گیت‌هاب دریافت شد.');
-      } else { throw new Error('ساختار فایل معتبر نیست.'); }
+      if (!decoded || !Array.isArray(decoded.students)) throw new Error('ساختار فایل معتبر نیست.');
+
+      const remoteTs = Number(decoded.updatedAtMs) || 0;
+      const localTs = getLocalDataTimestamp();
+
+      if (!silent && localTs > 0 && remoteTs > 0 && localTs > remoteTs) {
+        const proceed = confirmOverwrite(localTs, remoteTs, 'دریافت از گیت‌هاب (جایگزینی محلی با ابری)');
+        if (!proceed) { ind.innerText = 'لغو شد (داده محلی حفظ شد)'; return; }
+      }
+
+      students = decoded.students;
+      if (Array.isArray(decoded.accounts)) accounts = decoded.accounts;
+      if (Array.isArray(decoded.termsList) && decoded.termsList.length) termsList = decoded.termsList;
+      if (typeof decoded.cardNumber === 'string') {
+        cardNumber = decoded.cardNumber;
+        localStorage.setItem(CARD_KEY, cardNumber);
+        const cardInp = document.getElementById('cardNumberInput');
+        if (cardInp) cardInp.value = cardNumber;
+      }
+
+      saveAll(false);
+      setLocalDataTimestamp(remoteTs || Date.now());
+      setUnsyncedState(false);
+      if (!silent) alert('اطلاعات از گیت‌هاب دریافت و جایگزین شد.');
     } catch (err) {
       ind.innerText = 'خطا در دریافت گیت‌هاب';
       if (!silent) alert('خطا در دریافت از گیت‌هاب: ' + err.message);
@@ -1030,7 +1144,8 @@
     students.push({
       id: Date.now().toString() + Math.random().toString(36).slice(2, 6),
       name, phone, term, totalFee, installments, payments,
-      balanceFromPreviousTerm: 0
+      balanceFromPreviousTerm: 0,
+      updatedAt: Date.now()
     });
 
     document.getElementById('stName').value = '';
@@ -1094,6 +1209,7 @@
     st.totalFee = totalFee;
     st.installments = installments;
     st.balanceFromPreviousTerm = prevBalance;
+    touchStudent(st);
 
     saveAll();
     closeModal('editStudentModal');
@@ -1163,6 +1279,7 @@
     const paymentObj = { amount, term, method, account, date, note };
     if (editIdx >= 0 && st.payments[editIdx]) st.payments[editIdx] = paymentObj;
     else st.payments.push(paymentObj);
+    touchStudent(st);
 
     saveAll();
     closeModal('payModal');
@@ -1173,11 +1290,11 @@
     const st = students.find(s => s.id === studentId);
     if (!st || !confirm('این واریزی حذف شود؟')) return;
     st.payments.splice(idx, 1);
+    touchStudent(st);
     saveAll();
     openLedgerModal(studentId);
   }
 
-  // ✅ sendEitaReminder جدید: متن کامل با قسط کنونی، باقیمانده، قسط بعدی، شماره کارت
   function sendEitaReminder(id) {
     const st = students.find(s => s.id === id);
     if (!st) return;
@@ -1194,11 +1311,8 @@
     lines.push(`یادآوری وضعیت شهریه آموزشگاه مشکات (${st.term}) — تاریخ: ${today}`);
     lines.push('');
     lines.push(`💰 کل شهریه ترم: ${formatMoney(totalFee)}`);
-    if (prevBal > 0) {
-      lines.push(`🔁 مانده انتقالی از ترم قبل: ${formatMoney(prevBal)}`);
-    } else if (prevBal < 0) {
-      lines.push(`🔁 بستانکاری از ترم قبل: ${formatMoney(Math.abs(prevBal))}`);
-    }
+    if (prevBal > 0) lines.push(`🔁 مانده انتقالی از ترم قبل: ${formatMoney(prevBal)}`);
+    else if (prevBal < 0) lines.push(`🔁 بستانکاری از ترم قبل: ${formatMoney(Math.abs(prevBal))}`);
     lines.push(`✅ مجموع پرداختی: ${formatMoney(paid)}`);
     lines.push(`❌ مانده کل بدهی: ${formatMoney(debt)}`);
     lines.push('');
@@ -1211,7 +1325,6 @@
     } else {
       lines.push(`📅 قسط ثبت‌شده‌ای برای این پرونده وجود ندارد.`);
     }
-
     if (info.nextItem) {
       lines.push(`🔔 قسط بعدی: ${formatMoney(info.nextItem.amount)} (سررسید: ${info.nextItem.dueDate})`);
     }
@@ -1235,6 +1348,31 @@
 
     const message = lines.join('\n');
 
+    const openEitaa = () => {
+      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth < 768;
+      if (isMobile) {
+        let fallbackTimer = setTimeout(() => {
+          document.removeEventListener('visibilitychange', onVis);
+          window.location.href = 'https://eitaa.com/';
+        }, 1500);
+        const onVis = () => {
+          if (document.hidden) {
+            clearTimeout(fallbackTimer);
+            document.removeEventListener('visibilitychange', onVis);
+          }
+        };
+        document.addEventListener('visibilitychange', onVis);
+        try { window.location.href = 'eitaa://'; }
+        catch (_) {
+          clearTimeout(fallbackTimer);
+          document.removeEventListener('visibilitychange', onVis);
+          window.location.href = 'https://eitaa.com/';
+        }
+      } else {
+        window.open('https://web.eitaa.com/', '_blank');
+      }
+    };
+
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(message).then(() => {
         const preview =
@@ -1245,13 +1383,15 @@
           `شماره کارت: ${cardNumber || '⚠️ در تنظیمات ثبت نشده'}\n` +
           `──────────────────────\n` +
           `متن کامل پیام در کلیپ‌بورد کپی شد.\n` +
-          `اکنون صفحه وب ایتا باز شود؟`;
-        if (confirm(preview)) {
-          window.open('https://web.eitaa.com/', '_blank');
-        }
-      }).catch(() => alert('خطا در کپی متن. لطفاً به صورت دستی ارسال کنید.'));
+          `اکنون اپلیکیشن ایتا باز شود؟`;
+        if (confirm(preview)) openEitaa();
+      }).catch(() => {
+        alert('متن پیام:\n\n' + message);
+        if (confirm('کپی خودکار ممکن نشد. آیا اپ ایتا باز شود؟')) openEitaa();
+      });
     } else {
       alert('متن پیام:\n\n' + message);
+      if (confirm('آیا اپ ایتا باز شود؟')) openEitaa();
     }
   }
 
@@ -1402,9 +1542,7 @@
     if (!srcTerm || !dstTerm || newFee <= 0) {
       return alert('لطفاً ترم مبدا، ترم مقصد و مبلغ شهریه جدید را کامل وارد کنید.');
     }
-    if (srcTerm === dstTerm) {
-      return alert('ترم مبدا و ترم مقصد نمی‌توانند یکسان باشند.');
-    }
+    if (srcTerm === dstTerm) return alert('ترم مبدا و ترم مقصد نمی‌توانند یکسان باشند.');
 
     const sourceList = students.filter(s => s.term === srcTerm);
     if (!sourceList.length) return alert('در ترم مبدا دانش‌آموزی یافت نشد.');
@@ -1419,29 +1557,21 @@
 
       if (carryCredit && oldBalance < 0) {
         payments.push({
-          amount: Math.abs(oldBalance),
-          term: dstTerm,
-          method: 'انتقال بستانکاری',
-          account: 'انتقال از ' + srcTerm,
-          date: getTodayJalali(),
-          note: 'بستانکاری منتقل‌شده از ترم قبل'
+          amount: Math.abs(oldBalance), term: dstTerm,
+          method: 'انتقال بستانکاری', account: 'انتقال از ' + srcTerm,
+          date: getTodayJalali(), note: 'بستانکاری منتقل‌شده از ترم قبل'
         });
       }
-      if (carryDebt && oldBalance > 0) {
-        newPrevBal = oldBalance;
-      }
+      if (carryDebt && oldBalance > 0) newPrevBal = oldBalance;
 
       const installments = dueDate ? [{ amount: newFee, dueDate }] : [];
 
       students.push({
         id: Date.now().toString() + Math.random().toString(36).slice(2, 6),
-        name: oldSt.name,
-        phone: oldSt.phone,
-        term: dstTerm,
-        totalFee: newFee,
-        installments,
-        payments,
-        balanceFromPreviousTerm: newPrevBal
+        name: oldSt.name, phone: oldSt.phone, term: dstTerm,
+        totalFee: newFee, installments, payments,
+        balanceFromPreviousTerm: newPrevBal,
+        updatedAt: Date.now()
       });
       count++;
     });
@@ -1517,7 +1647,8 @@
           students.push({
             id: Date.now().toString() + Math.random().toString(36).slice(2, 7),
             name, phone, term: rawTerm, totalFee, installments, payments,
-            balanceFromPreviousTerm: 0
+            balanceFromPreviousTerm: 0,
+            updatedAt: Date.now()
           });
           addedCount++;
         });
@@ -1568,7 +1699,11 @@
   }
 
   function exportJSONBackup() {
-    const dataStr = JSON.stringify({ students, accounts, termsList, cardNumber }, null, 2);
+    const dataStr = JSON.stringify({
+      students, accounts, termsList, cardNumber,
+      updatedAtMs: getLocalDataTimestamp(),
+      exportedAt: new Date().toISOString()
+    }, null, 2);
     const blob = new Blob([dataStr], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -1594,6 +1729,7 @@
             const cardInp = document.getElementById('cardNumberInput');
             if (cardInp) cardInp.value = cardNumber;
           }
+          if (parsed.updatedAtMs) setLocalDataTimestamp(Number(parsed.updatedAtMs));
         }
         saveAll();
         alert('پشتیبان بازیابی شد.');
@@ -1625,15 +1761,13 @@
       if (balance > 0) { debtAll += balance; debtorsCount++; }
     });
 
-    let debtorList = students.map(st => {
-      return {
-        ...st,
-        paid: getTotalPaid(st),
-        balance: getDebt(st),
-        prevBal: getPrevBalance(st),
-        earliestDue: getEarliestDueDate(st)
-      };
-    }).filter(st => st.balance > 0 && (st.name.includes(searchDebtor) || (st.phone || '').includes(searchDebtor)));
+    let debtorList = students.map(st => ({
+      ...st,
+      paid: getTotalPaid(st),
+      balance: getDebt(st),
+      prevBal: getPrevBalance(st),
+      earliestDue: getEarliestDueDate(st)
+    })).filter(st => st.balance > 0 && (st.name.includes(searchDebtor) || (st.phone || '').includes(searchDebtor)));
 
     debtorList.sort((a, b) => {
       if (sortDebtorMode === 'debt_desc') return b.balance - a.balance;
@@ -1674,15 +1808,13 @@
       `;
     });
 
-    let allList = students.map(st => {
-      return {
-        ...st,
-        paid: getTotalPaid(st),
-        balance: getDebt(st),
-        prevBal: getPrevBalance(st),
-        earliestDue: getEarliestDueDate(st)
-      };
-    }).filter(st => (termFilter === 'all' || st.term === termFilter) && (st.name.includes(searchAll) || (st.phone || '').includes(searchAll)));
+    let allList = students.map(st => ({
+      ...st,
+      paid: getTotalPaid(st),
+      balance: getDebt(st),
+      prevBal: getPrevBalance(st),
+      earliestDue: getEarliestDueDate(st)
+    })).filter(st => (termFilter === 'all' || st.term === termFilter) && (st.name.includes(searchAll) || (st.phone || '').includes(searchAll)));
 
     if (sortAllMode !== 'default') {
       allList.sort((a, b) => {
