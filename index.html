@@ -1382,34 +1382,61 @@
   }
 
   // =========================================================
-  // ساخت متن پیامک کوتاه (حداکثر ۱۸۰ کاراکتر)
+  // استخراج نام ماه شمسی از تاریخ
+  // =========================================================
+  function getMonthNameFromJalaliDate(dateStr) {
+    const months = ['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
+    try {
+      const norm = normalizeDigits(dateStr || '');
+      const parts = norm.split('/');
+      if (parts.length >= 2) {
+        const m = Number(parts[1]);
+        if (m >= 1 && m <= 12) return months[m - 1];
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  // =========================================================
+  // ساخت متن پیامک — یک نسخه ثابت با فرمت «یادآوری شهریه مشکات»
   // =========================================================
   function buildSmsText(st) {
     const info = getInstallmentInfo(st);
     const debt = getDebt(st);
-    const instAmt = info.currentItem ? info.remainingOfCurrent : Math.max(0, debt);
-    const sep = (n) => Number(n || 0).toLocaleString('en-US'); // 1,500,000
+    const sep = (n) => Number(n || 0).toLocaleString('en-US');
     const digits = (cardNumber || '').replace(/[^\d]/g, '');
-    const cardFmt = digits.length === 16
-      ? `${digits.slice(0, 4)}-${digits.slice(4, 8)}-${digits.slice(8, 12)}-${digits.slice(12)}`
-      : (cardNumber || 'ثبت نشده');
 
-    const debtPart = debt > 0
-      ? `بدهی کل ${sep(debt)} تومان`
-      : (debt < 0 ? `بستانکار ${sep(Math.abs(debt))} تومان` : 'حساب تسویه');
+    const lines = [];
+    lines.push(`${st.name} عزیز،`);
+    lines.push(`یادآوری شهریه مشکات:`);
 
-    // سه نسخه از کامل به کوتاه
-    const variants = [
-      `مشکات: ${st.name}؛ قسط کنونی ${sep(instAmt)} تومان، ${debtPart}. کارت ${cardFmt}. لطفاً فیش واریزی را ارسال کنید.`,
-      `مشکات: ${st.name}؛ قسط ${sep(instAmt)}ت، ${debtPart.replace(' تومان', 'ت')}. کارت ${cardFmt}. فیش واریزی را بفرستید.`,
-      `مشکات|${st.name}|قسط:${instAmt}|بدهی:${Math.max(0, debt)}|کارت:${digits || (cardNumber || '')}|فیش را بفرستید`
-    ];
-
-    for (const v of variants) {
-      if (Array.from(v).length <= 180) return v;
+    // حالت ۲: کاملاً تسویه
+    if (debt <= 0) {
+      lines.push(`حساب شما تسویه است. با تشکر از همراهی شما.`);
+      return lines.join('\n');
     }
-    // در بدترین حالت: برش تا ۱۸۰ کاراکتر
-    return Array.from(variants[variants.length - 1]).slice(0, 180).join('');
+
+    // خط بدهی کل
+    lines.push(`مانده کل بدهی ترم ${st.term} ${sep(debt)}ت`);
+
+    // خط قسط کنونی
+    if (info.currentItem) {
+      const monthName = getMonthNameFromJalaliDate(info.currentItem.dueDate) || 'قسط جاری';
+      lines.push(`باقیمانده قسط فعلی (${monthName}): ${sep(info.remainingOfCurrent)}ت`);
+    } else {
+      // حالت ۱: قسط کنونی null ولی بدهی دارد
+      lines.push(`کل بدهی قابل پرداخت: ${sep(debt)}ت`);
+    }
+
+    // شماره کارت (اگر ثبت شده باشد)
+    if (digits) {
+      lines.push(`شماره کارت: ${digits}`);
+    }
+
+    // جمله پایانی
+    lines.push(`لطفا پس از واریز، فیش را در ایتا بفرستید`);
+
+    return lines.join('\n');
   }
 
   // =========================================================
@@ -1434,6 +1461,7 @@
     const message = buildSmsText(st);
     const charCount = Array.from(message).length;
     const smsParts = Math.ceil(charCount / 70);
+    const hasCard = !!(cardNumber || '').replace(/[^\d]/g, '');
 
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(message).catch(() => {});
@@ -1445,6 +1473,10 @@
       ? `sms:${phone}&body=${encodedBody}`
       : `sms:${phone}?body=${encodedBody}`;
 
+    const cardWarning = hasCard
+      ? ''
+      : `\n⚠️ شماره کارت در تنظیمات ثبت نشده است؛ خط آن در متن حذف شد.\n`;
+
     const preview =
       `📱 ارسال پیامک به:\n` +
       `👤 ${st.name}\n` +
@@ -1452,7 +1484,8 @@
       `──────────────────────\n` +
       `${message}\n` +
       `──────────────────────\n` +
-      `طول متن: ${charCount} کاراکتر (حدود ${smsParts} پیامک)\n` +
+      `طول متن: ${charCount} کاراکتر (حدود ${smsParts} بخش پیامک)` +
+      `${cardWarning}\n` +
       `✅ متن در کلیپ‌بورد کپی شد.\n` +
       `اکنون اپلیکیشن پیامک باز می‌شود؛\n` +
       `لطفاً دکمه «ارسال» را بزنید.\n\n` +
