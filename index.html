@@ -1,0 +1,1763 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>سامانه حسابداری و مدیریت شهریه دانش‌آموزان آموزشگاه مشکات</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" />
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --primary: #1d4ed8;
+      --primary-dark: #1e3a8a;
+      --primary-soft: #eff6ff;
+      --danger: #dc2626;
+      --success: #15803d;
+      --warning: #d97706;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --radius: 14px;
+      --shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; font-family: 'Vazirmatn', Tahoma, sans-serif; }
+
+    body {
+      margin: 0;
+      background: linear-gradient(180deg, #e8eef7 0%, var(--bg) 220px);
+      color: var(--text);
+      font-size: 15px;
+      line-height: 1.65;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    @keyframes blinkAlert {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.98); }
+    }
+
+    .blink-unsaved {
+      animation: blinkAlert 1.1s infinite ease-in-out;
+      background: #fef2f2 !important;
+      color: #b91c1c !important;
+      border: 1.5px solid #ef4444 !important;
+      font-weight: 800 !important;
+      box-shadow: 0 0 12px rgba(239, 68, 68, 0.35);
+    }
+
+    #lockScreen {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 55%, #0284c7 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 18px;
+    }
+
+    .lock-card {
+      background: #fff;
+      width: 100%;
+      max-width: 410px;
+      border-radius: 20px;
+      padding: 28px 24px;
+      text-align: center;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.6);
+    }
+
+    .lock-card h2 { margin: 0 0 8px; font-size: 19px; font-weight: 800; color: var(--primary-dark); }
+    .lock-card p { font-size: 13.5px; color: var(--muted); margin-bottom: 18px; }
+
+    .pin-wrap { position: relative; display: flex; align-items: center; margin-bottom: 12px; }
+
+    .pin-input {
+      text-align: center; font-size: 22px; letter-spacing: 6px; font-weight: 700;
+      padding: 11px 44px 11px 12px; border: 2px solid var(--border); border-radius: 10px;
+      width: 100%; transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .pin-input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14); }
+
+    .eye-toggle-btn {
+      position: absolute; left: 8px; background: #f1f5f9; color: #334155;
+      padding: 6px 9px; border-radius: 8px; font-size: 12px; font-weight: 700;
+    }
+
+    header {
+      background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+      color: #fff; padding: 14px 18px; position: sticky; top: 0; z-index: 20;
+      box-shadow: 0 6px 20px rgba(30, 58, 138, 0.22);
+    }
+
+    .header-top {
+      max-width: 1240px; margin: 0 auto;
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 12px;
+    }
+
+    header h1 { margin: 0; font-size: 18px; font-weight: 800; line-height: 1.5; }
+    .today-bar { font-size: 13px; color: rgba(255, 255, 255, 0.9); margin-top: 2px; }
+    .header-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+    .sync-badge {
+      font-size: 13px; padding: 6px 13px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16); border: 1px solid rgba(255, 255, 255, 0.25);
+      font-weight: 600;
+    }
+
+    .container {
+      max-width: 1240px; width: 100%; margin: 20px auto;
+      padding: 0 14px; flex: 1;
+    }
+
+    .stats {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px; margin-bottom: 18px;
+    }
+
+    .stat-card {
+      background: var(--card); padding: 16px; border-radius: var(--radius);
+      border: 1px solid var(--border); box-shadow: var(--shadow); text-align: center;
+    }
+    .stat-card span { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+    .stat-card strong { font-size: 17px; font-weight: 800; }
+    .text-danger { color: var(--danger); }
+    .text-success { color: var(--success); }
+
+    .tabs { display: flex; gap: 8px; margin-bottom: 18px; overflow-x: auto; padding-bottom: 4px; }
+
+    .tab-btn {
+      flex: 1; padding: 12px 14px; border: 1px solid var(--border); background: #fff;
+      color: var(--text); border-radius: 12px; cursor: pointer; font-weight: 700;
+      white-space: nowrap; font-size: 14px; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+      transition: all 0.18s ease;
+    }
+    .tab-btn:hover { border-color: var(--primary); background: var(--primary-soft); }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); box-shadow: 0 6px 14px rgba(29, 78, 216, 0.25); }
+
+    .card {
+      background: var(--card); padding: 20px; border-radius: var(--radius);
+      border: 1px solid var(--border); box-shadow: var(--shadow); margin-bottom: 18px;
+    }
+
+    .card-header {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 10px; border-bottom: 1px solid var(--border);
+      padding-bottom: 12px; margin-bottom: 16px;
+    }
+    .card-header h2 { margin: 0; font-size: 17px; font-weight: 800; color: var(--primary-dark); }
+
+    .section-title { font-size: 15.5px; font-weight: 800; color: var(--text); margin: 14px 0 8px; }
+
+    .filter-bar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; align-items: center; }
+    .filter-bar input, .filter-bar select { max-width: 260px; }
+
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; color: #334155; }
+
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 10px;
+      font-size: 14px; background: #fff; color: var(--text); transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12); }
+
+    button {
+      padding: 10px 15px; border: none; border-radius: 10px; cursor: pointer;
+      font-size: 13.5px; font-weight: 700; transition: transform 0.12s, opacity 0.15s, box-shadow 0.15s;
+    }
+    button:hover { opacity: 0.94; transform: translateY(-1px); }
+
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-warning { background: var(--warning); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-dark { background: #334155; color: #fff; }
+    .btn-light { background: #fff; color: var(--primary-dark); }
+    .btn-sm { padding: 7px 11px; font-size: 12.5px; border-radius: 8px; }
+
+    .table-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; background: #fff; }
+    th, td { padding: 11px 10px; border-bottom: 1px solid var(--border); text-align: right; vertical-align: middle; }
+    th { background: #f8fafc; font-weight: 800; color: #1e293b; }
+    tbody tr:hover { background: #f8fafc; }
+
+    .badge { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #fff; display: inline-block; }
+    .badge-debt { background: var(--danger); }
+    .badge-overdue { background: #7f1d1d; }
+    .badge-paid { background: var(--success); }
+    .badge-credit { background: var(--primary); }
+    .badge-prev { background: #9333ea; }
+
+    .hidden { display: none !important; }
+    .installment-row { display: flex; gap: 8px; margin-bottom: 8px; align-items: center; flex-wrap: wrap; }
+    .action-group { display: flex; gap: 5px; flex-wrap: wrap; }
+
+    .tag-list { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+
+    .term-chip {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: #f1f5f9; border: 1px solid #cbd5e1;
+      padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 700;
+    }
+    .term-chip button { padding: 2px 7px; font-size: 11px; border-radius: 999px; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.58);
+      backdrop-filter: blur(2px); display: none; align-items: center;
+      justify-content: center; z-index: 50; padding: 14px;
+    }
+
+    .modal-box {
+      background: #fff; width: 100%; max-width: 560px; border-radius: 16px;
+      padding: 22px; max-height: 90vh; overflow-y: auto;
+      box-shadow: 0 24px 50px rgba(15, 23, 42, 0.25); border: 1px solid var(--border);
+    }
+
+    .sign-box { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 32px; padding-top: 16px; }
+    .sign-item { border-top: 1.5px dashed #64748b; padding-top: 10px; text-align: center; font-size: 13.5px; font-weight: 700; }
+
+    #startupFooter {
+      background: #e2e8f0; color: #1e293b; text-align: center; padding: 12px;
+      font-size: 13.5px; font-weight: 700; border-top: 1px solid #cbd5e1; transition: opacity 0.6s ease;
+    }
+
+    @media print {
+      body * { visibility: hidden; }
+      #receiptPrintArea, #receiptPrintArea * { visibility: visible; }
+      #receiptPrintArea {
+        position: fixed; inset: 0; background: #fff; padding: 24px;
+        font-family: 'Vazirmatn', Tahoma, sans-serif; color: #000;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<!-- صفحه قفل پین -->
+<div id="lockScreen">
+  <div class="lock-card">
+    <h2>سامانه حسابداری شهریه آموزشگاه مشکات</h2>
+    <p>لطفاً کد ورود (PIN) خود را وارد نمایید</p>
+    <div class="pin-wrap">
+      <input type="password" id="loginPinInput" class="pin-input" inputmode="numeric" maxlength="12" placeholder="••••" onkeyup="if(event.key==='Enter') verifyLoginPin()" />
+      <button type="button" class="eye-toggle-btn" onclick="togglePinVisibility('loginPinInput', this)">نمایش</button>
+    </div>
+    <button class="btn-primary" style="width:100%; padding:12px; font-size:15px;" onclick="verifyLoginPin()">ورود به سامانه</button>
+    <div id="loginError" style="color:var(--danger); font-size:13px; margin-top:10px; font-weight:700;"></div>
+  </div>
+</div>
+
+<!-- مودال همگام‌سازی ابتدای ورود -->
+<div id="startupSyncModal" class="modal-backdrop">
+  <div class="modal-box" style="max-width:440px; text-align:center;">
+    <h3 style="margin-top:0; color:var(--primary-dark);">همگام‌سازی اطلاعات با ابر پشتیبان (گیت‌هاب)</h3>
+    <p style="font-size:14px; line-height:1.8; color:#334155;">
+      پیشنهاد می‌شود پیش از شروع ثبت یا ویرایش اطلاعات، آخرین نسخه داده‌ها را از مخزن پشتیبان گیت‌هاب دریافت و به‌روزرسانی کنید تا اطلاعات گوشی و لپ‌تاپ یکسان باشند.
+    </p>
+    <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:16px;">
+      <button class="btn-success" onclick="handleStartupSync()">به‌روزرسانی از ابر پشتیبان (گیت‌هاب)</button>
+      <button class="btn-dark" onclick="closeModal('startupSyncModal')">ادامه با داده‌های فعلی دستگاه</button>
+    </div>
+  </div>
+</div>
+
+<!-- مودال احراز هویت تنظیمات -->
+<div id="adminPinModal" class="modal-backdrop">
+  <div class="modal-box" style="max-width:380px; text-align:center;">
+    <h3 style="margin-top:0;">دسترسی به بخش تنظیمات و پشتیبان</h3>
+    <p style="font-size:13px; color:#475569;">برای ورود به این بخش، کد امنیتی تنظیمات را وارد کنید:</p>
+    <div class="pin-wrap">
+      <input type="password" id="adminPinInput" class="pin-input" inputmode="numeric" maxlength="12" placeholder="••••" onkeyup="if(event.key==='Enter') verifyAdminPin()" />
+      <button type="button" class="eye-toggle-btn" onclick="togglePinVisibility('adminPinInput', this)">نمایش</button>
+    </div>
+    <div id="adminPinError" style="color:var(--danger); font-size:13px; margin-bottom:10px; font-weight:700;"></div>
+    <div style="display:flex; gap:8px; justify-content:center;">
+      <button class="btn-primary" onclick="verifyAdminPin()">تأیید و ورود</button>
+      <button class="btn-danger" onclick="closeModal('adminPinModal')">انصراف</button>
+    </div>
+  </div>
+</div>
+
+<header>
+  <div class="header-top">
+    <div>
+      <h1>سامانه حسابداری و مدیریت شهریه دانش‌آموزان آموزشگاه مشکات</h1>
+      <div class="today-bar" id="todayJalaliBar">امروز: ...</div>
+    </div>
+    <div class="header-actions">
+      <span id="syncIndicator" class="sync-badge">وضعیت ابر: آماده</span>
+      <button class="btn-light btn-sm" onclick="syncPushToGitHub(false)">به‌روزرسانی ابر پشتیبان (ذخیره در گیت‌هاب)</button>
+      <button class="btn-warning btn-sm" onclick="syncPullFromGitHub(false)">دریافت از گیت‌هاب</button>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <div class="stats">
+    <div class="stat-card"><span>کل شهریه ثبت‌شده</span><strong id="statTotal">0 تومان</strong></div>
+    <div class="stat-card"><span>کل دریافتی (وصول‌شده)</span><strong class="text-success" id="statPaid">0 تومان</strong></div>
+    <div class="stat-card"><span>کل بدهی (مطالبات)</span><strong class="text-danger" id="statDebt">0 تومان</strong></div>
+    <div class="stat-card"><span>تعداد بدهکاران</span><strong class="text-danger" id="statDebtorsCount">0 نفر</strong></div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" id="btn-tab-debtors" onclick="switchTab('debtors', this)">لیست بدهکاران و ایتا</button>
+    <button class="tab-btn" id="btn-tab-all" onclick="switchTab('all', this)">همه دانش‌آموزان و ترم‌ها</button>
+    <button class="tab-btn" id="btn-tab-add" onclick="switchTab('add', this)">+ ثبت شهریه و قسط</button>
+    <button class="tab-btn" id="btn-tab-sync" onclick="requestProtectedTab('sync', this)">تنظیمات، اکسل، پشتیبان و انتقال ترم</button>
+  </div>
+
+  <!-- تب بدهکاران -->
+  <div id="tab-debtors" class="card">
+    <div class="card-header">
+      <h2>دانش‌آموزان بدهکار و یادآوری ایتا</h2>
+      <button class="btn-success btn-sm" onclick="exportDebtorsXLSX()">خروجی اکسل بدهکاران (.xlsx)</button>
+    </div>
+    <div class="filter-bar">
+      <input type="text" id="searchDebtor" placeholder="جستجو نام دانش‌آموز یا شماره تماس..." onkeyup="render()" />
+      <select id="sortDebtors" onchange="render()">
+        <option value="debt_desc">مرتب‌سازی: بیشترین بدهی</option>
+        <option value="debt_asc">مرتب‌سازی: کمترین بدهی</option>
+        <option value="due_asc">مرتب‌سازی: نزدیک‌ترین / معوقه‌ترین تاریخ قسط</option>
+        <option value="due_desc">مرتب‌سازی: دیرترین تاریخ قسط</option>
+        <option value="name_asc">مرتب‌سازی: حروف الفبا</option>
+      </select>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>نام دانش‌آموز</th>
+            <th>ترم</th>
+            <th>کل شهریه</th>
+            <th>پرداختی</th>
+            <th>مانده بدهی</th>
+            <th>اقساط / سررسید</th>
+            <th>یادآوری ایتا و واریز</th>
+          </tr>
+        </thead>
+        <tbody id="debtorsTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- تب همه دانش‌آموزان -->
+  <div id="tab-all" class="card hidden">
+    <div class="card-header">
+      <h2>دفتر کل حساب دانش‌آموزان (بدهکار / بستانکار)</h2>
+      <button class="btn-success btn-sm" onclick="exportAllXLSX()">خروجی اکسل کل دفتر (.xlsx)</button>
+    </div>
+    <div class="filter-bar">
+      <input type="text" id="searchAll" placeholder="جستجو نام دانش‌آموز یا شماره تماس..." onkeyup="render()" />
+      <select id="filterTerm" onchange="render()">
+        <option value="all">همه ترم‌ها</option>
+      </select>
+      <select id="sortAll" onchange="render()">
+        <option value="default">مرتب‌سازی: پیش‌فرض (جدیدترین)</option>
+        <option value="debt_desc">بیشترین بدهی</option>
+        <option value="debt_asc">کمترین بدهی / بستانکار</option>
+        <option value="due_asc">نزدیک‌ترین سررسید</option>
+        <option value="name_asc">حروف الفبا</option>
+      </select>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>نام دانش‌آموز</th>
+            <th>شماره تماس</th>
+            <th>ترم</th>
+            <th>شهریه کل</th>
+            <th>پرداختی</th>
+            <th>سررسید قسط</th>
+            <th>وضعیت حساب</th>
+            <th>عملیات</th>
+          </tr>
+        </thead>
+        <tbody id="allTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- تب ثبت -->
+  <div id="tab-add" class="card hidden">
+    <div class="card-header">
+      <h2>ثبت دانش‌آموز، پیش‌پرداخت و قسط‌بندی ترم</h2>
+    </div>
+    <div class="form-grid">
+      <div><label>نام و نام خانوادگی دانش‌آموز</label><input type="text" id="stName" placeholder="مثلاً: سارا محمدی" /></div>
+      <div><label>شماره موبایل دانش‌آموز (جهت ایتا)</label><input type="tel" id="stPhone" placeholder="09121234567" /></div>
+      <div><label>انتخاب ترم از لیست</label><select id="stTerm" class="term-select"></select></div>
+      <div><label>مبلغ کل شهریه (تومان)</label><input type="number" id="stTotalFee" placeholder="4000000" /></div>
+      <div><label>مبلغ پیش‌پرداخت (تومان)</label><input type="number" id="stInitAmount" value="0" /></div>
+      <div>
+        <label>نوع پیش‌پرداخت</label>
+        <select id="stInitMethod" onchange="toggleAccountField('stInitMethod', 'stInitAccountWrap')">
+          <option value="نقدی">نقدی</option>
+          <option value="کارت به کارت / پوز">کارت به کارت / پوز</option>
+        </select>
+      </div>
+      <div id="stInitAccountWrap" class="hidden">
+        <label>حساب بانکی واریزی</label>
+        <select id="stInitAccount" class="account-select"></select>
+      </div>
+    </div>
+    <div style="margin-top: 14px;">
+      <label>قسط‌بندی باقیمانده (تاریخ سررسید شمسی و مبلغ):</label>
+      <div id="installmentsContainer"></div>
+      <button type="button" class="btn-warning btn-sm" onclick="addInstallmentField()">+ افزودن قسط</button>
+    </div>
+    <div style="margin-top: 16px;">
+      <button class="btn-primary" onclick="saveStudent()">ثبت دانش‌آموز</button>
+    </div>
+  </div>
+
+  <!-- تب تنظیمات + انتقال ترم -->
+  <div id="tab-sync" class="card hidden">
+    <div class="card-header">
+      <h2>تنظیمات، ورود/خروجی اکسل، مدیریت ترم‌ها و همگام‌سازی</h2>
+      <button class="btn-success btn-sm" onclick="exportPaymentsLogXLSX()">خروجی اکسل همه واریزی‌ها (.xlsx)</button>
+    </div>
+
+    <div class="section-title">۱. مدیریت لیست ترم‌ها</div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+      <input type="text" id="newTermNameInput" placeholder="نام ترم جدید (مثلاً: ترم بهار ۱۴۰۶)" style="max-width:280px;" />
+      <button class="btn-primary btn-sm" onclick="addTermItem()">افزودن ترم</button>
+    </div>
+    <div id="termsManageList" class="tag-list"></div>
+
+    <hr style="border:none; border-top:1px solid var(--border); margin:18px 0;" />
+
+    <div class="section-title">۲. وارد کردن لیست دانش‌آموزان از فایل اکسل (.xlsx / .csv)</div>
+    <p style="font-size: 13px; color: #475569; margin-top:0;">
+      ستون‌ها: <code>نام دانش‌آموز</code>، <code>شماره تماس</code>، <code>ترم</code>، <code>شهریه کل</code>، <code>پرداختی اولیه</code>، <code>تاریخ سررسید</code>.
+    </p>
+    <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+      <input type="file" id="importStudentsExcelInput" accept=".xlsx,.xls,.csv" onchange="importStudentsFromExcel(event)" style="max-width:340px;" />
+      <button class="btn-dark btn-sm" onclick="downloadSampleStudentsExcel()">دانلود فایل نمونه اکسل</button>
+    </div>
+
+    <hr style="border:none; border-top:1px solid var(--border); margin:18px 0;" />
+
+    <div class="section-title">۳. همگام‌سازی ابری با مخزن گیت‌هاب (GitHub)</div>
+    <div class="form-grid" style="margin-bottom: 10px;">
+      <div><label>نام کاربری گیت‌هاب</label><input type="text" id="ghOwnerInput" placeholder="shahabmoradi" /></div>
+      <div><label>نام مخزن داده</label><input type="text" id="ghRepoInput" placeholder="meshkat-data" /></div>
+      <div><label>نام فایل در مخزن</label><input type="text" id="ghPathInput" value="meshkat-data.json" /></div>
+      <div><label>توکن دسترسی شخصی (PAT)</label><input type="password" id="ghTokenInput" placeholder="github_pat_..." /></div>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="btn-primary btn-sm" onclick="saveGitHubConfig()">ذخیره تنظیمات گیت‌هاب</button>
+      <button class="btn-success btn-sm" onclick="syncPushToGitHub(false)">ارسال و ذخیره در گیت‌هاب</button>
+      <button class="btn-warning btn-sm" onclick="syncPullFromGitHub(false)">دریافت از گیت‌هاب</button>
+    </div>
+
+    <hr style="border:none; border-top:1px solid var(--border); margin:18px 0;" />
+
+    <div class="section-title">۴. خروجی اکسل و پشتیبان محلی</div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+      <button class="btn-success btn-sm" onclick="exportDebtorsXLSX()">اکسل بدهکاران</button>
+      <button class="btn-success btn-sm" onclick="exportAllXLSX()">اکسل کل دفتر</button>
+      <button class="btn-success btn-sm" onclick="exportPaymentsLogXLSX()">اکسل ریز واریزی‌ها</button>
+      <button class="btn-dark btn-sm" onclick="exportJSONBackup()">پشتیبان کامل (.json)</button>
+      <input type="file" id="importJsonInput" accept=".json" onchange="importJSONBackup(event)" style="max-width:250px;" />
+    </div>
+
+    <hr style="border:none; border-top:1px solid var(--border); margin:18px 0;" />
+
+    <div class="section-title">۵. مدیریت حساب‌های بانکی مقصد</div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+      <input type="text" id="newAccountName" placeholder="نام بانک و شماره حساب/کارت" style="max-width:340px;" />
+      <button class="btn-primary btn-sm" onclick="addBankAccount()">افزودن حساب</button>
+    </div>
+    <ul id="accountsList" style="font-size:13.5px; padding-right:18px; margin:0;"></ul>
+
+    <hr style="border:none; border-top:1px solid var(--border); margin:18px 0;" />
+
+    <!-- ✅ شماره کارت (جدید) -->
+    <div class="section-title">۶. شماره کارت جهت واریز (نمایش در پیام یادآوری ایتا)</div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+      <input type="text" id="cardNumberInput" placeholder="مثلاً: 6037-9911-1234-5678" style="max-width:340px;" />
+      <button class="btn-primary btn-sm" onclick="saveCardNumber()">ذخیره شماره کارت</button>
+    </div>
+    <p style="font-size:12.5px; color:var(--muted); margin-top:6px; line-height:1.7;">
+      این شماره در متن پیام یادآوری ایتا درج می‌شود. با خط تیره یا بدون خط تیره قابل ثبت است.
+    </p>
+
+    <hr style="border:none; border-top:1px solid var(--border); margin:18px 0;" />
+
+    <div class="section-title">۷. تغییر کد ورود به برنامه</div>
+    <div class="form-grid" style="max-width:780px;">
+      <div>
+        <label>رمز ورود فعلی</label>
+        <div class="pin-wrap">
+          <input type="password" id="oldPinInput" class="pin-input" style="font-size:16px; letter-spacing:4px; padding:9px 40px 9px 10px;" inputmode="numeric" />
+          <button type="button" class="eye-toggle-btn" onclick="togglePinVisibility('oldPinInput', this)">نمایش</button>
+        </div>
+      </div>
+      <div>
+        <label>رمز ورود جدید</label>
+        <div class="pin-wrap">
+          <input type="password" id="newPinFirstInput" class="pin-input" style="font-size:16px; letter-spacing:4px; padding:9px 40px 9px 10px;" inputmode="numeric" />
+          <button type="button" class="eye-toggle-btn" onclick="togglePinVisibility('newPinFirstInput', this)">نمایش</button>
+        </div>
+      </div>
+      <div>
+        <label>تکرار رمز جدید</label>
+        <div class="pin-wrap">
+          <input type="password" id="newPinRepeatInput" class="pin-input" style="font-size:16px; letter-spacing:4px; padding:9px 40px 9px 10px;" inputmode="numeric" />
+          <button type="button" class="eye-toggle-btn" onclick="togglePinVisibility('newPinRepeatInput', this)">نمایش</button>
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:8px;">
+      <button class="btn-primary btn-sm" onclick="changeLoginPin()">تأیید و تغییر کد ورود</button>
+    </div>
+
+    <hr style="border:none; border-top:1px solid var(--border); margin:18px 0;" />
+
+    <div class="section-title">۸. انتقال دسته‌جمعی دانش‌آموزان به ترم جدید</div>
+    <p style="font-size:13px; color:#475569; margin-top:0;">
+      با این ابزار می‌توانید تمام دانش‌آموزان یک ترم را به ترم جدید منتقل کنید و شهریه ترم جدید را ثبت نمایید. می‌توانید مانده بستانکاری یا بدهکاری ترم قبل را نیز منتقل کنید.
+    </p>
+    <div class="form-grid">
+      <div>
+        <label>ترم مبدا</label>
+        <select id="sourceTermSelect" class="term-select"></select>
+      </div>
+      <div>
+        <label>ترم مقصد</label>
+        <select id="targetTermSelect" class="term-select"></select>
+      </div>
+      <div>
+        <label>شهریه پیش‌فرض ترم جدید (تومان)</label>
+        <input type="number" id="targetTermFee" placeholder="مثلاً: 4500000" />
+      </div>
+      <div>
+        <label>تاریخ سررسید قسط اول (شمسی)</label>
+        <input type="text" id="targetDueDate" placeholder="1406/01/20" />
+      </div>
+    </div>
+    <div style="margin-top: 12px; display:flex; flex-direction:column; gap:8px;">
+      <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
+        <input type="checkbox" id="carryCreditCheckbox" style="width:auto;" checked />
+        انتقال مانده <b>بستانکاری</b> ترم قبل به‌عنوان پرداخت اولیه در ترم جدید
+      </label>
+      <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
+        <input type="checkbox" id="carryDebtCheckbox" style="width:auto;" checked />
+        انتقال مانده <b>بدهکاری</b> ترم قبل به‌عنوان بدهی اولیه (balanceFromPreviousTerm) در ترم جدید
+      </label>
+    </div>
+    <div style="margin-top: 14px;">
+      <button class="btn-success" onclick="transferStudentsToNewTerm()">اجرای انتقال به ترم جدید</button>
+    </div>
+  </div>
+</div>
+
+<!-- مودال ویرایش -->
+<div id="editStudentModal" class="modal-backdrop">
+  <div class="modal-box">
+    <h3 style="margin-top:0;">ویرایش اطلاعات و شهریه دانش‌آموز</h3>
+    <input type="hidden" id="editStudentId" />
+    <label>نام و نام خانوادگی</label>
+    <input type="text" id="editStName" />
+    <label style="margin-top:8px;">شماره موبایل</label>
+    <input type="tel" id="editStPhone" />
+    <label style="margin-top:8px;">ترم</label>
+    <select id="editStTerm" class="term-select"></select>
+    <label style="margin-top:8px;">مبلغ کل شهریه (تومان)</label>
+    <input type="number" id="editStTotalFee" />
+    <label style="margin-top:8px;">مانده از ترم قبل (تومان) — مثبت: بدهی، منفی: بستانکاری</label>
+    <input type="number" id="editStPrevBalance" value="0" />
+    <label style="margin-top:8px;">اقساط (هر خط: مبلغ و تاریخ شمسی با کاما)</label>
+    <textarea id="editStInstallments" rows="3" placeholder="1500000, 1405/10/25"></textarea>
+    <div style="margin-top:14px; display:flex; gap:8px;">
+      <button class="btn-success" onclick="saveStudentEdit()">ذخیره تغییرات</button>
+      <button class="btn-danger" onclick="closeModal('editStudentModal')">انصراف</button>
+    </div>
+  </div>
+</div>
+
+<!-- مودال پرداخت -->
+<div id="payModal" class="modal-backdrop">
+  <div class="modal-box">
+    <h3 id="payModalTitle" style="margin-top:0;">ثبت واریزی</h3>
+    <input type="hidden" id="payStudentId" />
+    <input type="hidden" id="payEditIndex" value="-1" />
+    <label>ترم واریزی</label>
+    <select id="payTerm" class="term-select"></select>
+    <label style="margin-top:8px;">مبلغ واریزی (تومان)</label>
+    <input type="number" id="payAmount" />
+    <label style="margin-top:8px;">نوع پرداخت</label>
+    <select id="payMethod" onchange="toggleAccountField('payMethod', 'payAccountWrap')">
+      <option value="نقدی">نقدی</option>
+      <option value="کارت به کارت / پوز">کارت به کارت / پوز</option>
+    </select>
+    <div id="payAccountWrap" class="hidden" style="margin-top:8px;">
+      <label>حساب بانکی واریزی</label>
+      <select id="payAccount" class="account-select"></select>
+    </div>
+    <label style="margin-top:8px;">تاریخ واریز</label>
+    <input type="text" id="payDate" />
+    <label style="margin-top:8px;">توضیحات / شماره فیش</label>
+    <input type="text" id="payNote" placeholder="مثلاً: قسط اول" />
+    <div style="margin-top:14px; display:flex; gap:8px;">
+      <button class="btn-success" onclick="confirmPayment()">ذخیره واریزی</button>
+      <button class="btn-danger" onclick="closeModal('payModal')">بستن</button>
+    </div>
+  </div>
+</div>
+
+<!-- مودال دفتر -->
+<div id="ledgerModal" class="modal-backdrop">
+  <div class="modal-box" style="max-width:740px;">
+    <h3 id="ledgerTitle" style="margin-top:0;">ریز کل واریزی‌ها</h3>
+    <div style="margin-bottom:12px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+      <label style="margin:0;">فیلتر ترم:</label>
+      <select id="ledgerTermFilter" style="max-width:230px;" onchange="refreshLedgerView()"></select>
+    </div>
+    <div id="ledgerContent" style="font-size:13.5px;"></div>
+    <div style="margin-top:16px; display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="btn-primary" onclick="printReceipt()">چاپ / پرینت</button>
+      <button class="btn-danger" onclick="closeModal('ledgerModal')">بستن</button>
+    </div>
+  </div>
+</div>
+
+<div id="receiptPrintArea" class="hidden"></div>
+
+<footer id="startupFooter">طراحی توسط شهاب مرادی — آموزشگاه مشکات</footer>
+
+<script>
+  const DB_KEY = 'meshkat_tuition_db_v3';
+  const ACC_KEY = 'meshkat_bank_accounts_v3';
+  const TERMS_KEY = 'meshkat_terms_list_v1';
+  const GH_KEY = 'meshkat_github_cfg_v1';
+  const LOGIN_PIN_KEY = 'meshkat_login_pin_v1';
+  const ADMIN_SECTION_PIN = '1994';
+  const CARD_KEY = 'meshkat_card_number_v1';
+
+  let students = JSON.parse(localStorage.getItem(DB_KEY) || '[]');
+  let accounts = JSON.parse(localStorage.getItem(ACC_KEY) || '["حساب جاری آموزشگاه مشکات","کارت‌خوان دفتر مشکات"]');
+  let termsList = JSON.parse(localStorage.getItem(TERMS_KEY) || '["ترم پاییز ۱۴۰۵","ترم زمستان ۱۴۰۵","ترم بهار ۱۴۰۶"]');
+  let ghConfig = JSON.parse(localStorage.getItem(GH_KEY) || '{"owner":"","repo":"","path":"meshkat-data.json","token":""}');
+  let loginPin = localStorage.getItem(LOGIN_PIN_KEY) || '1995';
+  let cardNumber = localStorage.getItem(CARD_KEY) || '';
+
+  let hasUnsyncedChanges = false;
+  let pendingProtectedTab = null;
+  let activeLedgerStudentId = null;
+
+  function normalizeDigits(str) {
+    return String(str || '')
+      .replace(/[۰-۹]/g, function(d) { return '۰۱۲۳۴۵۶۷۸۹'.indexOf(d); })
+      .replace(/[٠-٩]/g, function(d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); })
+      .trim();
+  }
+
+  function getPrevBalance(st) {
+    return Number(st.balanceFromPreviousTerm) || 0;
+  }
+
+  function getTotalOwed(st) {
+    return Number(st.totalFee || 0) + getPrevBalance(st);
+  }
+
+  function getTotalPaid(st) {
+    return (st.payments || []).reduce((acc, p) => acc + Number(p.amount || 0), 0);
+  }
+
+  function getDebt(st) {
+    return getTotalOwed(st) - getTotalPaid(st);
+  }
+
+  // محاسبه قسط کنونی، باقیمانده قسط کنونی و قسط بعدی
+  function getInstallmentInfo(st) {
+    const installments = [...(st.installments || [])].sort((a, b) =>
+      (a.dueDate || '9999/99/99').localeCompare(b.dueDate || '9999/99/99')
+    );
+    if (installments.length === 0) {
+      return { currentItem: null, remainingOfCurrent: 0, nextItem: null };
+    }
+    let paidPool = getTotalPaid(st);
+    for (let i = 0; i < installments.length; i++) {
+      const inst = installments[i];
+      const amt = Number(inst.amount) || 0;
+      if (paidPool < amt) {
+        return {
+          currentItem: inst,
+          remainingOfCurrent: amt - paidPool,
+          nextItem: installments[i + 1] || null
+        };
+      }
+      paidPool -= amt;
+    }
+    return { currentItem: null, remainingOfCurrent: 0, nextItem: null };
+  }
+
+  function saveCardNumber() {
+    cardNumber = document.getElementById('cardNumberInput').value.trim();
+    localStorage.setItem(CARD_KEY, cardNumber);
+    alert('شماره کارت با موفقیت ذخیره شد. این شماره در متن پیام ایتا درج می‌شود.');
+  }
+
+  function togglePinVisibility(inputId, btn) {
+    const inp = document.getElementById(inputId);
+    if (!inp) return;
+    if (inp.type === 'password') { inp.type = 'text'; btn.innerText = 'مخفی'; }
+    else { inp.type = 'password'; btn.innerText = 'نمایش'; }
+  }
+
+  window.addEventListener('beforeunload', function (e) {
+    if (hasUnsyncedChanges) {
+      e.preventDefault();
+      e.returnValue = 'تغییرات جدیدی ثبت شده است که هنوز در ابر پشتیبان ذخیره نشده‌اند.';
+    }
+  });
+
+  function setUnsyncedState(flag) {
+    hasUnsyncedChanges = flag;
+    const ind = document.getElementById('syncIndicator');
+    if (flag) {
+      ind.innerText = 'دارای تغییرات ذخیره‌نشده';
+      ind.classList.add('blink-unsaved');
+    } else {
+      ind.innerText = ghConfig.owner && ghConfig.repo ? 'وضعیت ابر: همگام' : 'وضعیت: ذخیره محلی';
+      ind.classList.remove('blink-unsaved');
+    }
+  }
+
+  function verifyLoginPin() {
+    const entered = normalizeDigits(document.getElementById('loginPinInput').value);
+    if (entered === normalizeDigits(loginPin)) {
+      document.getElementById('lockScreen').classList.add('hidden');
+      document.getElementById('loginError').innerText = '';
+      document.getElementById('startupSyncModal').style.display = 'flex';
+      setTimeout(() => {
+        const ft = document.getElementById('startupFooter');
+        if (ft) { ft.style.opacity = '0'; setTimeout(() => { if (ft.parentNode) ft.remove(); }, 650); }
+      }, 6000);
+    } else {
+      document.getElementById('loginError').innerText = 'کد ورود اشتباه است.';
+    }
+  }
+
+  function changeLoginPin() {
+    const oldVal = normalizeDigits(document.getElementById('oldPinInput').value);
+    const newFirst = normalizeDigits(document.getElementById('newPinFirstInput').value);
+    const newRepeat = normalizeDigits(document.getElementById('newPinRepeatInput').value);
+    if (oldVal !== normalizeDigits(loginPin)) return alert('رمز ورود فعلی نادرست است.');
+    if (newFirst.length < 4) return alert('رمز جدید باید حداقل ۴ رقم باشد.');
+    if (newFirst !== newRepeat) return alert('رمز جدید و تکرار آن یکسان نیستند.');
+    loginPin = newFirst;
+    localStorage.setItem(LOGIN_PIN_KEY, loginPin);
+    document.getElementById('oldPinInput').value = '';
+    document.getElementById('newPinFirstInput').value = '';
+    document.getElementById('newPinRepeatInput').value = '';
+    alert('کد ورود با موفقیت تغییر یافت.');
+  }
+
+  async function handleStartupSync() {
+    closeModal('startupSyncModal');
+    if (ghConfig.owner && ghConfig.repo && ghConfig.token) {
+      await syncPullFromGitHub(false);
+    } else {
+      alert('تنظیمات گیت‌هاب هنوز وارد نشده است. با کد 1994 وارد تب «تنظیمات» شوید.');
+    }
+  }
+
+  function requestProtectedTab(tabId, btn) {
+    pendingProtectedTab = { tabId, btn };
+    document.getElementById('adminPinInput').value = '';
+    document.getElementById('adminPinError').innerText = '';
+    document.getElementById('adminPinModal').style.display = 'flex';
+  }
+
+  function verifyAdminPin() {
+    const val = normalizeDigits(document.getElementById('adminPinInput').value);
+    if (val === ADMIN_SECTION_PIN) {
+      closeModal('adminPinModal');
+      if (pendingProtectedTab) switchTab(pendingProtectedTab.tabId, pendingProtectedTab.btn);
+    } else {
+      document.getElementById('adminPinError').innerText = 'کد امنیتی اشتباه است.';
+    }
+  }
+
+  function getTodayJalali() {
+    try {
+      return normalizeDigits(new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
+        year: 'numeric', month: '2-digit', day: '2-digit'
+      }).format(new Date()));
+    } catch { return '1405/09/20'; }
+  }
+
+  function getTodayJalaliDisplay() {
+    try {
+      return new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
+        weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+      }).format(new Date());
+    } catch { return getTodayJalali(); }
+  }
+
+  function formatMoney(num) {
+    return Number(num || 0).toLocaleString('fa-IR') + ' تومان';
+  }
+
+  function saveAll(markUnsynced = true) {
+    localStorage.setItem(DB_KEY, JSON.stringify(students));
+    localStorage.setItem(ACC_KEY, JSON.stringify(accounts));
+    localStorage.setItem(TERMS_KEY, JSON.stringify(termsList));
+    if (markUnsynced) setUnsyncedState(true);
+    renderTermsUI();
+    renderAccountsSelects();
+    render();
+  }
+
+  function renderTermsUI() {
+    document.querySelectorAll('select.term-select').forEach(sel => {
+      const prev = sel.value;
+      sel.innerHTML = termsList.map(t => `<option value="${t}">${t}</option>`).join('');
+      if (prev && termsList.includes(prev)) sel.value = prev;
+    });
+    const filterSel = document.getElementById('filterTerm');
+    if (filterSel) {
+      const prevF = filterSel.value;
+      const allTerms = [...new Set([...termsList, ...students.map(s => s.term).filter(Boolean)])];
+      filterSel.innerHTML = '<option value="all">همه ترم‌ها</option>' + allTerms.map(t => `<option value="${t}">${t}</option>`).join('');
+      if (prevF && allTerms.includes(prevF)) filterSel.value = prevF;
+    }
+    const manageBox = document.getElementById('termsManageList');
+    if (manageBox) {
+      manageBox.innerHTML = termsList.map((t, idx) => `
+        <span class="term-chip">${t}
+          <button type="button" class="btn-danger" onclick="removeTermItem(${idx})">×</button>
+        </span>
+      `).join('');
+    }
+  }
+
+  function addTermItem() {
+    const inp = document.getElementById('newTermNameInput');
+    const name = inp.value.trim();
+    if (!name) return;
+    if (termsList.includes(name)) return alert('این ترم قبلاً ثبت شده است.');
+    termsList.push(name);
+    inp.value = '';
+    saveAll();
+  }
+
+  function removeTermItem(idx) {
+    if (termsList.length <= 1) return alert('حداقل یک ترم باید باقی بماند.');
+    const targetTerm = termsList[idx];
+    const used = students.some(s => s.term === targetTerm || (s.payments || []).some(p => p.term === targetTerm));
+    if (used && !confirm(`ترم «${targetTerm}» در پرونده‌ها استفاده شده است. حذف شود؟`)) return;
+    termsList.splice(idx, 1);
+    saveAll();
+  }
+
+  function saveGitHubConfig() {
+    ghConfig = {
+      owner: document.getElementById('ghOwnerInput').value.trim(),
+      repo: document.getElementById('ghRepoInput').value.trim(),
+      path: document.getElementById('ghPathInput').value.trim() || 'meshkat-data.json',
+      token: document.getElementById('ghTokenInput').value.trim()
+    };
+    localStorage.setItem(GH_KEY, JSON.stringify(ghConfig));
+    setUnsyncedState(hasUnsyncedChanges);
+    alert('تنظیمات گیت‌هاب ذخیره شد.');
+  }
+
+  function utf8ToBase64(str) {
+    const bytes = new TextEncoder().encode(str);
+    let bin = '';
+    bytes.forEach(b => { bin += String.fromCharCode(b); });
+    return btoa(bin);
+  }
+
+  function base64ToUtf8(b64) {
+    const bin = atob(b64.replace(/\s/g, ''));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+
+  async function syncPushToGitHub(silent = false) {
+    if (!ghConfig.owner || !ghConfig.repo || !ghConfig.token) {
+      if (!silent) alert('مشخصات مخزن گیت‌هاب و توکن کامل نیست.');
+      return;
+    }
+    const ind = document.getElementById('syncIndicator');
+    ind.innerText = 'در حال ارسال به گیت‌هاب...';
+    const apiUrl = `https://api.github.com/repos/${encodeURIComponent(ghConfig.owner)}/${encodeURIComponent(ghConfig.repo)}/contents/${encodeURIComponent(ghConfig.path)}`;
+    const headers = { 'Authorization': `Bearer ${ghConfig.token}`, 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' };
+    try {
+      let sha = undefined;
+      const getRes = await fetch(apiUrl, { headers });
+      if (getRes.ok) { const existing = await getRes.json(); sha = existing.sha; }
+      const payloadObj = { students, accounts, termsList, cardNumber, updatedAt: getTodayJalali() + ' ' + new Date().toLocaleTimeString('fa-IR') };
+      const body = { message: `Update tuition data (${getTodayJalali()})`, content: utf8ToBase64(JSON.stringify(payloadObj, null, 2)), ...(sha ? { sha } : {}) };
+      const putRes = await fetch(apiUrl, { method: 'PUT', headers, body: JSON.stringify(body) });
+      if (!putRes.ok) { const errData = await putRes.json().catch(() => ({})); throw new Error(errData.message || ('HTTP ' + putRes.status)); }
+      setUnsyncedState(false);
+      if (!silent) alert('اطلاعات با موفقیت در گیت‌هاب ذخیره شد.');
+    } catch (err) {
+      ind.innerText = 'خطا در اتصال گیت‌هاب';
+      if (!silent) alert('خطا در ارسال به گیت‌هاب: ' + err.message);
+    }
+  }
+
+  async function syncPullFromGitHub(silent = false) {
+    if (!ghConfig.owner || !ghConfig.repo || !ghConfig.token) {
+      if (!silent) alert('مشخصات گیت‌هاب و توکن کامل نیست.');
+      return;
+    }
+    const ind = document.getElementById('syncIndicator');
+    ind.innerText = 'در حال دریافت از گیت‌هاب...';
+    const apiUrl = `https://api.github.com/repos/${encodeURIComponent(ghConfig.owner)}/${encodeURIComponent(ghConfig.repo)}/contents/${encodeURIComponent(ghConfig.path)}`;
+    try {
+      const res = await fetch(apiUrl, { headers: { 'Authorization': `Bearer ${ghConfig.token}`, 'Accept': 'application/vnd.github+json' } });
+      if (!res.ok) { const errData = await res.json().catch(() => ({})); throw new Error(errData.message || ('HTTP ' + res.status)); }
+      const fileData = await res.json();
+      const decoded = JSON.parse(base64ToUtf8(fileData.content));
+      if (decoded && Array.isArray(decoded.students)) {
+        students = decoded.students;
+        if (Array.isArray(decoded.accounts)) accounts = decoded.accounts;
+        if (Array.isArray(decoded.termsList) && decoded.termsList.length) termsList = decoded.termsList;
+        if (typeof decoded.cardNumber === 'string') {
+          cardNumber = decoded.cardNumber;
+          localStorage.setItem(CARD_KEY, cardNumber);
+          const cardInp = document.getElementById('cardNumberInput');
+          if (cardInp) cardInp.value = cardNumber;
+        }
+        saveAll(false);
+        setUnsyncedState(false);
+        if (!silent) alert('آخرین اطلاعات از گیت‌هاب دریافت شد.');
+      } else { throw new Error('ساختار فایل معتبر نیست.'); }
+    } catch (err) {
+      ind.innerText = 'خطا در دریافت گیت‌هاب';
+      if (!silent) alert('خطا در دریافت از گیت‌هاب: ' + err.message);
+    }
+  }
+
+  function toggleAccountField(methodSelectId, wrapId) {
+    const val = document.getElementById(methodSelectId).value;
+    const wrap = document.getElementById(wrapId);
+    if (val === 'کارت به کارت / پوز') wrap.classList.remove('hidden');
+    else wrap.classList.add('hidden');
+  }
+
+  function renderAccountsSelects() {
+    document.querySelectorAll('.account-select').forEach(sel => {
+      sel.innerHTML = accounts.map(acc => `<option value="${acc}">${acc}</option>`).join('');
+    });
+    const list = document.getElementById('accountsList');
+    if (list) {
+      list.innerHTML = accounts.map((acc, idx) => `
+        <li style="margin-bottom:6px;">${acc}
+          <button class="btn-danger btn-sm" onclick="removeAccount(${idx})">حذف</button>
+        </li>
+      `).join('');
+    }
+  }
+
+  function addBankAccount() {
+    const input = document.getElementById('newAccountName');
+    const name = input.value.trim();
+    if (!name) return;
+    accounts.push(name);
+    input.value = '';
+    saveAll();
+  }
+
+  function removeAccount(idx) {
+    if (accounts.length <= 1) return alert('حداقل یک حساب باید باقی بماند.');
+    accounts.splice(idx, 1);
+    saveAll();
+  }
+
+  function switchTab(tabId, btn) {
+    document.querySelectorAll('.card[id^="tab-"]').forEach(el => el.classList.add('hidden'));
+    document.getElementById('tab-' + tabId).classList.remove('hidden');
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+  }
+
+  function addInstallmentField() {
+    const container = document.getElementById('installmentsContainer');
+    const div = document.createElement('div');
+    div.className = 'installment-row';
+    div.innerHTML = `
+      <input type="number" class="inst-amount" placeholder="مبلغ قسط (تومان)" style="max-width:210px;" />
+      <input type="text" class="inst-date" value="${getTodayJalali()}" placeholder="1405/10/20" style="max-width:170px;" />
+      <button type="button" class="btn-danger btn-sm" onclick="this.parentElement.remove()">حذف</button>
+    `;
+    container.appendChild(div);
+  }
+
+  function saveStudent() {
+    const name = document.getElementById('stName').value.trim();
+    const phone = normalizeDigits(document.getElementById('stPhone').value);
+    const term = document.getElementById('stTerm').value.trim() || termsList[0] || 'ترم زمستان ۱۴۰۵';
+    const totalFee = Number(document.getElementById('stTotalFee').value || 0);
+    const initAmount = Number(document.getElementById('stInitAmount').value || 0);
+    const initMethod = document.getElementById('stInitMethod').value;
+    const initAccount = initMethod === 'کارت به کارت / پوز' ? document.getElementById('stInitAccount').value : 'صندوق نقدی';
+
+    if (!name || totalFee <= 0) return alert('لطفاً نام و مبلغ کل شهریه را وارد کنید.');
+
+    const installments = [];
+    document.querySelectorAll('.installment-row').forEach(row => {
+      const amount = Number(row.querySelector('.inst-amount').value || 0);
+      const dueDate = normalizeDigits(row.querySelector('.inst-date').value) || getTodayJalali();
+      if (amount > 0) installments.push({ amount, dueDate });
+    });
+
+    const payments = [];
+    if (initAmount > 0) {
+      payments.push({
+        amount: initAmount, term, method: initMethod, account: initAccount,
+        date: getTodayJalali(), note: 'پیش‌پرداخت ثبت‌نام'
+      });
+    }
+
+    students.push({
+      id: Date.now().toString() + Math.random().toString(36).slice(2, 6),
+      name, phone, term, totalFee, installments, payments,
+      balanceFromPreviousTerm: 0
+    });
+
+    document.getElementById('stName').value = '';
+    document.getElementById('stPhone').value = '';
+    document.getElementById('stTotalFee').value = '';
+    document.getElementById('stInitAmount').value = '0';
+    document.getElementById('installmentsContainer').innerHTML = '';
+    addInstallmentField();
+
+    saveAll();
+    alert('دانش‌آموز با موفقیت ثبت شد.');
+  }
+
+  function openEditStudentModal(id) {
+    const st = students.find(s => s.id === id);
+    if (!st) return;
+    renderTermsUI();
+    document.getElementById('editStudentId').value = st.id;
+    document.getElementById('editStName').value = st.name;
+    document.getElementById('editStPhone').value = st.phone || '';
+    const editTermSel = document.getElementById('editStTerm');
+    if (st.term && !termsList.includes(st.term)) {
+      const opt = document.createElement('option');
+      opt.value = st.term; opt.textContent = st.term;
+      editTermSel.appendChild(opt);
+    }
+    editTermSel.value = st.term || termsList[0];
+    document.getElementById('editStTotalFee').value = st.totalFee;
+    document.getElementById('editStPrevBalance').value = getPrevBalance(st);
+    document.getElementById('editStInstallments').value = (st.installments || [])
+      .map(i => `${i.amount}, ${i.dueDate}`).join('\n');
+    document.getElementById('editStudentModal').style.display = 'flex';
+  }
+
+  function saveStudentEdit() {
+    const id = document.getElementById('editStudentId').value;
+    const st = students.find(s => s.id === id);
+    if (!st) return;
+
+    const name = document.getElementById('editStName').value.trim();
+    const phone = normalizeDigits(document.getElementById('editStPhone').value);
+    const term = document.getElementById('editStTerm').value.trim();
+    const totalFee = Number(document.getElementById('editStTotalFee').value || 0);
+    const prevBalance = Number(document.getElementById('editStPrevBalance').value || 0);
+    if (!name || totalFee <= 0) return alert('نام و مبلغ شهریه معتبر وارد کنید.');
+
+    const instLines = document.getElementById('editStInstallments').value.split('\n');
+    const installments = [];
+    instLines.forEach(line => {
+      const clean = line.trim();
+      if (!clean) return;
+      const parts = clean.split(',');
+      const amt = Number(normalizeDigits(parts[0] || ''));
+      const dt = normalizeDigits(parts[1] || '') || getTodayJalali();
+      if (amt > 0) installments.push({ amount: amt, dueDate: dt });
+    });
+
+    st.name = name;
+    st.phone = phone;
+    st.term = term;
+    st.totalFee = totalFee;
+    st.installments = installments;
+    st.balanceFromPreviousTerm = prevBalance;
+
+    saveAll();
+    closeModal('editStudentModal');
+    alert('تغییرات پرونده ذخیره شد.');
+  }
+
+  function openPayModal(id, editIdx = -1) {
+    const st = students.find(s => s.id === id);
+    if (!st) return;
+    renderTermsUI();
+    document.getElementById('payStudentId').value = id;
+    document.getElementById('payEditIndex').value = editIdx;
+    const payTermSel = document.getElementById('payTerm');
+
+    if (editIdx >= 0 && st.payments[editIdx]) {
+      const p = st.payments[editIdx];
+      const pTerm = p.term || st.term || termsList[0];
+      if (pTerm && !termsList.includes(pTerm)) {
+        const opt = document.createElement('option');
+        opt.value = pTerm; opt.textContent = pTerm;
+        payTermSel.appendChild(opt);
+      }
+      payTermSel.value = pTerm;
+      document.getElementById('payModalTitle').innerText = 'ویرایش واریزی: ' + st.name;
+      document.getElementById('payAmount').value = p.amount;
+      document.getElementById('payMethod').value = p.method || 'نقدی';
+      toggleAccountField('payMethod', 'payAccountWrap');
+      if (p.account) document.getElementById('payAccount').value = p.account;
+      document.getElementById('payDate').value = p.date || getTodayJalali();
+      document.getElementById('payNote').value = p.note || '';
+    } else {
+      const defTerm = st.term || termsList[0];
+      if (defTerm && !termsList.includes(defTerm)) {
+        const opt = document.createElement('option');
+        opt.value = defTerm; opt.textContent = defTerm;
+        payTermSel.appendChild(opt);
+      }
+      payTermSel.value = defTerm;
+      document.getElementById('payModalTitle').innerText = 'ثبت واریزی جدید برای: ' + st.name;
+      document.getElementById('payAmount').value = '';
+      document.getElementById('payMethod').value = 'نقدی';
+      toggleAccountField('payMethod', 'payAccountWrap');
+      document.getElementById('payDate').value = getTodayJalali();
+      document.getElementById('payNote').value = '';
+    }
+    document.getElementById('payModal').style.display = 'flex';
+  }
+
+  function closeModal(modalId) {
+    document.getElementById(modalId).style.display = 'none';
+  }
+
+  function confirmPayment() {
+    const id = document.getElementById('payStudentId').value;
+    const editIdx = Number(document.getElementById('payEditIndex').value);
+    const term = document.getElementById('payTerm').value;
+    const amount = Number(document.getElementById('payAmount').value || 0);
+    const method = document.getElementById('payMethod').value;
+    const account = method === 'کارت به کارت / پوز' ? document.getElementById('payAccount').value : 'صندوق نقدی';
+    const date = normalizeDigits(document.getElementById('payDate').value) || getTodayJalali();
+    const note = document.getElementById('payNote').value.trim() || 'واریز شهریه';
+
+    if (amount <= 0) return alert('مبلغ معتبر وارد کنید.');
+    const st = students.find(s => s.id === id);
+    if (!st) return;
+
+    const paymentObj = { amount, term, method, account, date, note };
+    if (editIdx >= 0 && st.payments[editIdx]) st.payments[editIdx] = paymentObj;
+    else st.payments.push(paymentObj);
+
+    saveAll();
+    closeModal('payModal');
+    if (document.getElementById('ledgerModal').style.display === 'flex') openLedgerModal(id);
+  }
+
+  function deletePayment(studentId, idx) {
+    const st = students.find(s => s.id === studentId);
+    if (!st || !confirm('این واریزی حذف شود؟')) return;
+    st.payments.splice(idx, 1);
+    saveAll();
+    openLedgerModal(studentId);
+  }
+
+  // ✅ sendEitaReminder جدید: متن کامل با قسط کنونی، باقیمانده، قسط بعدی، شماره کارت
+  function sendEitaReminder(id) {
+    const st = students.find(s => s.id === id);
+    if (!st) return;
+
+    const paid = getTotalPaid(st);
+    const debt = getDebt(st);
+    const prevBal = getPrevBalance(st);
+    const totalFee = Number(st.totalFee) || 0;
+    const today = getTodayJalali();
+    const info = getInstallmentInfo(st);
+
+    const lines = [];
+    lines.push(`سلام ${st.name} عزیز،`);
+    lines.push(`یادآوری وضعیت شهریه آموزشگاه مشکات (${st.term}) — تاریخ: ${today}`);
+    lines.push('');
+    lines.push(`💰 کل شهریه ترم: ${formatMoney(totalFee)}`);
+    if (prevBal > 0) {
+      lines.push(`🔁 مانده انتقالی از ترم قبل: ${formatMoney(prevBal)}`);
+    } else if (prevBal < 0) {
+      lines.push(`🔁 بستانکاری از ترم قبل: ${formatMoney(Math.abs(prevBal))}`);
+    }
+    lines.push(`✅ مجموع پرداختی: ${formatMoney(paid)}`);
+    lines.push(`❌ مانده کل بدهی: ${formatMoney(debt)}`);
+    lines.push('');
+
+    if (info.currentItem) {
+      lines.push(`📅 قسط کنونی: ${formatMoney(info.currentItem.amount)} (سررسید: ${info.currentItem.dueDate})`);
+      lines.push(`💵 باقیمانده قسط کنونی: ${formatMoney(info.remainingOfCurrent)}`);
+    } else if ((st.installments || []).length > 0) {
+      lines.push(`📅 همه اقساط تسویه شده است.`);
+    } else {
+      lines.push(`📅 قسط ثبت‌شده‌ای برای این پرونده وجود ندارد.`);
+    }
+
+    if (info.nextItem) {
+      lines.push(`🔔 قسط بعدی: ${formatMoney(info.nextItem.amount)} (سررسید: ${info.nextItem.dueDate})`);
+    }
+    lines.push('');
+
+    if (cardNumber) {
+      lines.push(`💳 شماره کارت جهت واریز:`);
+      lines.push(cardNumber);
+      lines.push('');
+    }
+
+    if (debt > 0) {
+      const payNow = info.currentItem ? info.remainingOfCurrent : debt;
+      lines.push(`لطفاً نسبت به واریز مبلغ قسط کنونی (${formatMoney(payNow)}) اقدام فرمایید و پس از انجام واریز، تصویر فیش را برای ما ارسال نمایید.`);
+    } else if (debt < 0) {
+      lines.push(`حساب شما بستانکار است. جهت اطلاعات بیشتر با آموزشگاه در تماس باشید.`);
+    } else {
+      lines.push(`حساب شما تسویه است. با تشکر از همراهی شما.`);
+    }
+    lines.push(`با تشکر، آموزشگاه مشکات`);
+
+    const message = lines.join('\n');
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(message).then(() => {
+        const preview =
+          `📋 پیام آماده ارسال به «${st.name}»:\n` +
+          `──────────────────────\n` +
+          `قسط کنونی (باقیمانده): ${info.currentItem ? formatMoney(info.remainingOfCurrent) : '—'}\n` +
+          `مانده کل بدهی: ${formatMoney(debt)}\n` +
+          `شماره کارت: ${cardNumber || '⚠️ در تنظیمات ثبت نشده'}\n` +
+          `──────────────────────\n` +
+          `متن کامل پیام در کلیپ‌بورد کپی شد.\n` +
+          `اکنون صفحه وب ایتا باز شود؟`;
+        if (confirm(preview)) {
+          window.open('https://web.eitaa.com/', '_blank');
+        }
+      }).catch(() => alert('خطا در کپی متن. لطفاً به صورت دستی ارسال کنید.'));
+    } else {
+      alert('متن پیام:\n\n' + message);
+    }
+  }
+
+  function openLedgerModal(id) {
+    activeLedgerStudentId = id;
+    const st = students.find(s => s.id === id);
+    if (!st) return;
+
+    const studentTerms = [...new Set([
+      st.term,
+      ...(st.payments || []).map(p => p.term || st.term),
+      ...termsList
+    ].filter(Boolean))];
+
+    const sel = document.getElementById('ledgerTermFilter');
+    sel.innerHTML = '<option value="all">همه ترم‌ها (کل واریزی‌ها)</option>' +
+      studentTerms.map(t => `<option value="${t}">${t}</option>`).join('');
+    sel.value = 'all';
+    refreshLedgerView();
+    document.getElementById('ledgerModal').style.display = 'flex';
+  }
+
+  function refreshLedgerView() {
+    const st = students.find(s => s.id === activeLedgerStudentId);
+    if (!st) return;
+    const selectedTerm = document.getElementById('ledgerTermFilter').value || 'all';
+
+    const allPaid = getTotalPaid(st);
+    const prevBal = getPrevBalance(st);
+    const totalOwed = getTotalOwed(st);
+    const balance = getDebt(st);
+
+    const filteredPayments = st.payments
+      .map((p, origIdx) => ({ ...p, origIdx, term: p.term || st.term }))
+      .filter(p => selectedTerm === 'all' || p.term === selectedTerm);
+
+    const filteredSum = filteredPayments.reduce((acc, p) => acc + p.amount, 0);
+
+    let statusText = 'تسویه کامل';
+    if (balance > 0) statusText = `بدهکار (${formatMoney(balance)})`;
+    if (balance < 0) statusText = `بستانکار (${formatMoney(Math.abs(balance))})`;
+
+    const rowsHtml = filteredPayments.length
+      ? filteredPayments.map((p, i) => `
+          <tr>
+            <td>${i + 1}</td>
+            <td>${p.term}</td>
+            <td>${formatMoney(p.amount)}</td>
+            <td>${p.method || '-'}</td>
+            <td>${p.account || '-'}</td>
+            <td>${p.date}</td>
+            <td>${p.note}</td>
+            <td>
+              <button class="btn-warning btn-sm" onclick="openPayModal('${st.id}', ${p.origIdx})">ویرایش</button>
+              <button class="btn-danger btn-sm" onclick="deletePayment('${st.id}', ${p.origIdx})">حذف</button>
+            </td>
+          </tr>`).join('')
+      : '<tr><td colspan="8">واریزی برای ترم انتخاب‌شده ثبت نشده است.</td></tr>';
+
+    const printRowsHtml = filteredPayments.length
+      ? filteredPayments.map((p, i) => `
+          <tr>
+            <td style="border:1px solid #94a3b8; padding:7px;">${i + 1}</td>
+            <td style="border:1px solid #94a3b8; padding:7px;">${p.term}</td>
+            <td style="border:1px solid #94a3b8; padding:7px;">${formatMoney(p.amount)}</td>
+            <td style="border:1px solid #94a3b8; padding:7px;">${p.method || '-'}</td>
+            <td style="border:1px solid #94a3b8; padding:7px;">${p.account || '-'}</td>
+            <td style="border:1px solid #94a3b8; padding:7px;">${p.date}</td>
+            <td style="border:1px solid #94a3b8; padding:7px;">${p.note}</td>
+          </tr>`).join('')
+      : '<tr><td colspan="7" style="border:1px solid #94a3b8; padding:7px; text-align:center;">واریزی ثبت نشده است.</td></tr>';
+
+    const instSummary = (st.installments && st.installments.length)
+      ? st.installments.map(i => `${Number(i.amount).toLocaleString('fa-IR')} تومان (${i.dueDate})`).join(' | ')
+      : 'ثبت نشده';
+
+    const prevBalLine = prevBal !== 0
+      ? `<div><strong>مانده از ترم قبل:</strong> <span class="${prevBal > 0 ? 'text-danger' : 'text-success'}">${formatMoney(prevBal)}</span> | <strong>جمع کل قابل پرداخت:</strong> ${formatMoney(totalOwed)}</div>`
+      : '';
+
+    document.getElementById('ledgerTitle').innerText = 'ریز کل واریزی‌ها و پرونده: ' + st.name;
+    document.getElementById('ledgerContent').innerHTML = `
+      <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:12px; margin-bottom:10px; line-height:1.9;">
+        <div><strong>نام:</strong> ${st.name} | <strong>تماس:</strong> ${st.phone || '-'} | <strong>ترم:</strong> ${st.term}</div>
+        <div><strong>شهریه ترم جاری:</strong> ${formatMoney(st.totalFee)} | <strong>کل پرداختی:</strong> ${formatMoney(allPaid)} | <strong>وضعیت:</strong> ${statusText}</div>
+        ${prevBalLine}
+        <div><strong>اقساط:</strong> ${instSummary}</div>
+        <div><strong>جمع واریزی در بازه انتخاب‌شده:</strong> <span class="text-success">${formatMoney(filteredSum)}</span></div>
+      </div>
+      <table>
+        <thead>
+          <tr><th>#</th><th>ترم</th><th>مبلغ</th><th>نوع</th><th>حساب</th><th>تاریخ</th><th>توضیحات</th><th>عملیات</th></tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    `;
+
+    const prevBalPrint = prevBal !== 0
+      ? `<br/><strong>مانده از ترم قبل:</strong> ${formatMoney(prevBal)} &nbsp;|&nbsp; <strong>جمع کل قابل پرداخت:</strong> ${formatMoney(totalOwed)}`
+      : '';
+
+    document.getElementById('receiptPrintArea').innerHTML = `
+      <h2 style="text-align:center; margin:0 0 6px;">گزارش ریز واریزی‌ها — آموزشگاه مشکات</h2>
+      <p style="text-align:center; font-size:13px; margin:0 0 14px;">تاریخ صدور: ${getTodayJalali()} | ترم گزارش: ${selectedTerm === 'all' ? 'همه ترم‌ها' : selectedTerm}</p>
+      <hr/>
+      <p style="line-height:1.9;">
+        <strong>نام:</strong> ${st.name} &nbsp;|&nbsp; <strong>تماس:</strong> ${st.phone || '-'} &nbsp;|&nbsp; <strong>ترم:</strong> ${st.term}<br/>
+        <strong>شهریه ترم جاری:</strong> ${formatMoney(st.totalFee)} &nbsp;|&nbsp; <strong>کل پرداختی:</strong> ${formatMoney(allPaid)} &nbsp;|&nbsp; <strong>وضعیت:</strong> ${statusText}${prevBalPrint}<br/>
+        <strong>اقساط:</strong> ${instSummary} &nbsp;|&nbsp; <strong>جمع واریزی گزارش:</strong> ${formatMoney(filteredSum)}
+      </p>
+      <table style="margin-top:12px; width:100%; border-collapse:collapse; font-size:13px;">
+        <thead>
+          <tr style="background:#f1f5f9;">
+            <th style="border:1px solid #94a3b8; padding:7px;">#</th>
+            <th style="border:1px solid #94a3b8; padding:7px;">ترم</th>
+            <th style="border:1px solid #94a3b8; padding:7px;">مبلغ</th>
+            <th style="border:1px solid #94a3b8; padding:7px;">نوع</th>
+            <th style="border:1px solid #94a3b8; padding:7px;">حساب</th>
+            <th style="border:1px solid #94a3b8; padding:7px;">تاریخ</th>
+            <th style="border:1px solid #94a3b8; padding:7px;">توضیحات</th>
+          </tr>
+        </thead>
+        <tbody>${printRowsHtml}</tbody>
+      </table>
+      <div class="sign-box">
+        <div class="sign-item">امضای دانش‌آموز / ولی</div>
+        <div class="sign-item">امضای آموزشگاه مشکات</div>
+      </div>
+    `;
+  }
+
+  function printReceipt() {
+    document.getElementById('receiptPrintArea').classList.remove('hidden');
+    window.print();
+    setTimeout(() => {
+      document.getElementById('receiptPrintArea').classList.add('hidden');
+    }, 500);
+  }
+
+  function transferStudentsToNewTerm() {
+    const srcTerm = document.getElementById('sourceTermSelect').value;
+    const dstTerm = document.getElementById('targetTermSelect').value;
+    const newFee = Number(document.getElementById('targetTermFee').value || 0);
+    const dueDate = normalizeDigits(document.getElementById('targetDueDate').value);
+    const carryCredit = document.getElementById('carryCreditCheckbox').checked;
+    const carryDebt = document.getElementById('carryDebtCheckbox').checked;
+
+    if (!srcTerm || !dstTerm || newFee <= 0) {
+      return alert('لطفاً ترم مبدا، ترم مقصد و مبلغ شهریه جدید را کامل وارد کنید.');
+    }
+    if (srcTerm === dstTerm) {
+      return alert('ترم مبدا و ترم مقصد نمی‌توانند یکسان باشند.');
+    }
+
+    const sourceList = students.filter(s => s.term === srcTerm);
+    if (!sourceList.length) return alert('در ترم مبدا دانش‌آموزی یافت نشد.');
+
+    let count = 0;
+    sourceList.forEach(oldSt => {
+      const oldPaid = getTotalPaid(oldSt);
+      const oldPrevBal = getPrevBalance(oldSt);
+      const oldBalance = (Number(oldSt.totalFee) + oldPrevBal) - oldPaid;
+      const payments = [];
+      let newPrevBal = 0;
+
+      if (carryCredit && oldBalance < 0) {
+        payments.push({
+          amount: Math.abs(oldBalance),
+          term: dstTerm,
+          method: 'انتقال بستانکاری',
+          account: 'انتقال از ' + srcTerm,
+          date: getTodayJalali(),
+          note: 'بستانکاری منتقل‌شده از ترم قبل'
+        });
+      }
+      if (carryDebt && oldBalance > 0) {
+        newPrevBal = oldBalance;
+      }
+
+      const installments = dueDate ? [{ amount: newFee, dueDate }] : [];
+
+      students.push({
+        id: Date.now().toString() + Math.random().toString(36).slice(2, 6),
+        name: oldSt.name,
+        phone: oldSt.phone,
+        term: dstTerm,
+        totalFee: newFee,
+        installments,
+        payments,
+        balanceFromPreviousTerm: newPrevBal
+      });
+      count++;
+    });
+
+    document.getElementById('targetTermFee').value = '';
+    document.getElementById('targetDueDate').value = '';
+    saveAll();
+    alert(`${count} دانش‌آموز با موفقیت به «${dstTerm}» منتقل شدند.`);
+  }
+
+  function deleteStudent(id) {
+    if (confirm('آیا این پرونده حذف شود؟')) {
+      students = students.filter(s => s.id !== id);
+      saveAll();
+    }
+  }
+
+  function downloadXLSXFile(filename, sheetName, aoaData) {
+    if (typeof XLSX === 'undefined') return alert('کتابخانه اکسل بارگذاری نشده است.');
+    const ws = XLSX.utils.aoa_to_sheet(aoaData);
+    ws['!views'] = [{ rightToLeft: true }];
+    const wb = XLSX.utils.book_new();
+    if (!wb.Workbook) wb.Workbook = {};
+    wb.Workbook.Views = [{ RTL: true }];
+    XLSX.utils.book_append_sheet(wb, ws, sheetName);
+    XLSX.writeFile(wb, filename);
+  }
+
+  function downloadSampleStudentsExcel() {
+    const sample = [
+      ['نام دانش‌آموز', 'شماره تماس', 'ترم', 'شهریه کل', 'پرداختی اولیه', 'تاریخ سررسید'],
+      ['علی رضایی', '09120001122', termsList[0] || 'ترم زمستان ۱۴۰۵', 4000000, 1500000, '1405/10/25']
+    ];
+    downloadXLSXFile('sample-students-meshkat.xlsx', 'نمونه دانش‌آموزان', sample);
+  }
+
+  function importStudentsFromExcel(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (typeof XLSX === 'undefined') return alert('کتابخانه اکسل در دسترس نیست.');
+    const reader = new FileReader();
+    reader.onload = function(evt) {
+      try {
+        const data = new Uint8Array(evt.target.result);
+        const wb = XLSX.read(data, { type: 'array' });
+        const firstSheet = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+        if (!rows.length) return alert('فایل اکسل خالی است.');
+
+        let addedCount = 0;
+        rows.forEach(r => {
+          const name = String(r['نام دانش‌آموز'] || r['نام'] || r['name'] || '').trim();
+          const phone = normalizeDigits(r['شماره تماس'] || r['موبایل'] || r['phone'] || '');
+          const rawTerm = String(r['ترم'] || r['term'] || termsList[0] || 'ترم زمستان ۱۴۰۵').trim();
+          const totalFee = Number(normalizeDigits(r['شهریه کل'] || r['شهریه'] || r['totalFee'] || 0));
+          const initPay = Number(normalizeDigits(r['پرداختی اولیه'] || r['پرداختی'] || r['paid'] || 0));
+          const dueDate = normalizeDigits(r['تاریخ سررسید'] || r['سررسید'] || '');
+
+          if (!name || totalFee <= 0) return;
+          if (rawTerm && !termsList.includes(rawTerm)) termsList.push(rawTerm);
+
+          const payments = [];
+          if (initPay > 0) {
+            payments.push({
+              amount: initPay, term: rawTerm, method: 'نقدی',
+              account: 'صندوق نقدی', date: getTodayJalali(), note: 'ثبت اولیه از اکسل'
+            });
+          }
+
+          const remain = Math.max(0, totalFee - initPay);
+          const installments = (remain > 0 && dueDate) ? [{ amount: remain, dueDate }] : [];
+
+          students.push({
+            id: Date.now().toString() + Math.random().toString(36).slice(2, 7),
+            name, phone, term: rawTerm, totalFee, installments, payments,
+            balanceFromPreviousTerm: 0
+          });
+          addedCount++;
+        });
+
+        e.target.value = '';
+        saveAll();
+        alert(`${addedCount} دانش‌آموز از اکسل وارد شد.`);
+      } catch (err) {
+        alert('خطا در خواندن فایل اکسل: ' + err.message);
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  function exportDebtorsXLSX() {
+    const data = [['نام دانش‌آموز', 'شماره تماس', 'ترم', 'شهریه ترم', 'مانده از قبل', 'جمع قابل پرداخت', 'پرداختی', 'مانده بدهی', 'اقساط']];
+    students.forEach(st => {
+      const debt = getDebt(st);
+      if (debt > 0) {
+        const prevBal = getPrevBalance(st);
+        const insts = (st.installments || []).map(i => `${i.amount} (${i.dueDate})`).join(' | ');
+        data.push([st.name, st.phone || '', st.term, st.totalFee, prevBal, getTotalOwed(st), getTotalPaid(st), debt, insts]);
+      }
+    });
+    downloadXLSXFile('meshkat-debtors.xlsx', 'بدهکاران', data);
+  }
+
+  function exportAllXLSX() {
+    const data = [['نام', 'شماره تماس', 'ترم', 'شهریه ترم', 'مانده از قبل', 'جمع قابل پرداخت', 'پرداختی', 'اختلاف', 'وضعیت', 'اقساط']];
+    students.forEach(st => {
+      const balance = getDebt(st);
+      const prevBal = getPrevBalance(st);
+      const status = balance > 0 ? 'بدهکار' : (balance < 0 ? 'بستانکار' : 'تسویه');
+      const insts = (st.installments || []).map(i => `${i.amount} (${i.dueDate})`).join(' | ');
+      data.push([st.name, st.phone || '', st.term, st.totalFee, prevBal, getTotalOwed(st), getTotalPaid(st), balance, status, insts]);
+    });
+    downloadXLSXFile('meshkat-all-students.xlsx', 'دفتر کل', data);
+  }
+
+  function exportPaymentsLogXLSX() {
+    const data = [['نام', 'ترم', 'مبلغ', 'نوع', 'حساب', 'تاریخ', 'توضیحات']];
+    students.forEach(st => {
+      (st.payments || []).forEach(p => {
+        data.push([st.name, p.term || st.term, p.amount, p.method, p.account, p.date, p.note]);
+      });
+    });
+    downloadXLSXFile('meshkat-payments.xlsx', 'ریز واریزی‌ها', data);
+  }
+
+  function exportJSONBackup() {
+    const dataStr = JSON.stringify({ students, accounts, termsList, cardNumber }, null, 2);
+    const blob = new Blob([dataStr], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `meshkat-backup-${getTodayJalali().replace(/\//g, '-')}.json`;
+    a.click();
+  }
+
+  function importJSONBackup(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(evt) {
+      try {
+        const parsed = JSON.parse(evt.target.result);
+        if (Array.isArray(parsed)) students = parsed;
+        else {
+          students = parsed.students || [];
+          if (parsed.accounts) accounts = parsed.accounts;
+          if (Array.isArray(parsed.termsList) && parsed.termsList.length) termsList = parsed.termsList;
+          if (typeof parsed.cardNumber === 'string') {
+            cardNumber = parsed.cardNumber;
+            localStorage.setItem(CARD_KEY, cardNumber);
+            const cardInp = document.getElementById('cardNumberInput');
+            if (cardInp) cardInp.value = cardNumber;
+          }
+        }
+        saveAll();
+        alert('پشتیبان بازیابی شد.');
+      } catch { alert('فایل پشتیبان معتبر نیست.'); }
+    };
+    reader.readAsText(file);
+  }
+
+  function getEarliestDueDate(st) {
+    if (!st.installments || !st.installments.length) return '9999/99/99';
+    const sorted = [...st.installments].map(i => normalizeDigits(i.dueDate) || '9999/99/99').sort();
+    return sorted[0];
+  }
+
+  function render() {
+    let totalAll = 0, paidAll = 0, debtAll = 0, debtorsCount = 0;
+    const todayStr = getTodayJalali();
+    const searchDebtor = (document.getElementById('searchDebtor')?.value || '').trim();
+    const sortDebtorMode = document.getElementById('sortDebtors')?.value || 'debt_desc';
+    const searchAll = (document.getElementById('searchAll')?.value || '').trim();
+    const termFilter = document.getElementById('filterTerm')?.value || 'all';
+    const sortAllMode = document.getElementById('sortAll')?.value || 'default';
+
+    students.forEach(st => {
+      const paid = getTotalPaid(st);
+      const balance = getDebt(st);
+      totalAll += Number(st.totalFee) + getPrevBalance(st);
+      paidAll += paid;
+      if (balance > 0) { debtAll += balance; debtorsCount++; }
+    });
+
+    let debtorList = students.map(st => {
+      return {
+        ...st,
+        paid: getTotalPaid(st),
+        balance: getDebt(st),
+        prevBal: getPrevBalance(st),
+        earliestDue: getEarliestDueDate(st)
+      };
+    }).filter(st => st.balance > 0 && (st.name.includes(searchDebtor) || (st.phone || '').includes(searchDebtor)));
+
+    debtorList.sort((a, b) => {
+      if (sortDebtorMode === 'debt_desc') return b.balance - a.balance;
+      if (sortDebtorMode === 'debt_asc') return a.balance - b.balance;
+      if (sortDebtorMode === 'due_asc') return a.earliestDue.localeCompare(b.earliestDue);
+      if (sortDebtorMode === 'due_desc') return b.earliestDue.localeCompare(a.earliestDue);
+      if (sortDebtorMode === 'name_asc') return a.name.localeCompare(b.name, 'fa');
+      return 0;
+    });
+
+    const debtorsBody = document.getElementById('debtorsTable');
+    debtorsBody.innerHTML = '';
+    debtorList.forEach(st => {
+      const isOverdue = st.earliestDue !== '9999/99/99' && st.earliestDue < todayStr;
+      const instStr = st.installments.length
+        ? st.installments.map(i => `${Number(i.amount).toLocaleString('fa-IR')} (${i.dueDate})`).join(' | ')
+        : 'تعیین نشده';
+      const prevNote = st.prevBal > 0
+        ? `<br><span class="badge badge-prev" style="font-size:10px;">قبلی: ${formatMoney(st.prevBal)}</span>`
+        : '';
+
+      debtorsBody.innerHTML += `
+        <tr>
+          <td><strong>${st.name}</strong> ${isOverdue ? '<span class="badge badge-overdue">معوقه</span>' : ''}${prevNote}</td>
+          <td>${st.term}</td>
+          <td>${formatMoney(Number(st.totalFee) + st.prevBal)}</td>
+          <td class="text-success">${formatMoney(st.paid)}</td>
+          <td class="text-danger"><strong>${formatMoney(st.balance)}</strong></td>
+          <td style="font-size:12px;">${instStr}</td>
+          <td>
+            <div class="action-group">
+              <button class="btn-warning btn-sm" onclick="sendEitaReminder('${st.id}')">ارسال به ایتا</button>
+              <button class="btn-primary btn-sm" onclick="openPayModal('${st.id}')">+ واریز</button>
+              <button class="btn-dark btn-sm" onclick="openLedgerModal('${st.id}')">ریز و پرینت</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    });
+
+    let allList = students.map(st => {
+      return {
+        ...st,
+        paid: getTotalPaid(st),
+        balance: getDebt(st),
+        prevBal: getPrevBalance(st),
+        earliestDue: getEarliestDueDate(st)
+      };
+    }).filter(st => (termFilter === 'all' || st.term === termFilter) && (st.name.includes(searchAll) || (st.phone || '').includes(searchAll)));
+
+    if (sortAllMode !== 'default') {
+      allList.sort((a, b) => {
+        if (sortAllMode === 'debt_desc') return b.balance - a.balance;
+        if (sortAllMode === 'debt_asc') return a.balance - b.balance;
+        if (sortAllMode === 'due_asc') return a.earliestDue.localeCompare(b.earliestDue);
+        if (sortAllMode === 'name_asc') return a.name.localeCompare(b.name, 'fa');
+        return 0;
+      });
+    } else {
+      allList.reverse();
+    }
+
+    const allBody = document.getElementById('allTable');
+    allBody.innerHTML = '';
+    allList.forEach(st => {
+      let badge = `<span class="badge badge-paid">تسویه کامل</span>`;
+      if (st.balance > 0) {
+        const prevNote = st.prevBal > 0 ? `<br><small>شامل ${formatMoney(st.prevBal)} قبلی</small>` : '';
+        badge = `<span class="badge badge-debt">بدهکار: ${formatMoney(st.balance)}${prevNote}</span>`;
+      }
+      if (st.balance < 0) badge = `<span class="badge badge-credit">بستانکار: ${formatMoney(Math.abs(st.balance))}</span>`;
+
+      const dueDisplay = st.earliestDue !== '9999/99/99' ? st.earliestDue : '-';
+      const totalDisplay = st.prevBal !== 0
+        ? `${formatMoney(Number(st.totalFee) + st.prevBal)}<br><small style="color:var(--muted);">(${formatMoney(st.totalFee)} + ${formatMoney(st.prevBal)})</small>`
+        : formatMoney(st.totalFee);
+
+      allBody.innerHTML += `
+        <tr>
+          <td><strong>${st.name}</strong></td>
+          <td>${st.phone || '-'}</td>
+          <td>${st.term}</td>
+          <td style="font-size:12px;">${totalDisplay}</td>
+          <td>${formatMoney(st.paid)}</td>
+          <td style="font-size:12px;">${dueDisplay}</td>
+          <td>${badge}</td>
+          <td>
+            <div class="action-group">
+              <button class="btn-primary btn-sm" onclick="openPayModal('${st.id}')">واریزی</button>
+              <button class="btn-warning btn-sm" onclick="openEditStudentModal('${st.id}')">ویرایش</button>
+              <button class="btn-dark btn-sm" onclick="openLedgerModal('${st.id}')">ریز و پرینت</button>
+              <button class="btn-danger btn-sm" onclick="deleteStudent('${st.id}')">حذف</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    });
+
+    document.getElementById('statTotal').innerText = formatMoney(totalAll);
+    document.getElementById('statPaid').innerText = formatMoney(paidAll);
+    document.getElementById('statDebt').innerText = formatMoney(debtAll);
+    document.getElementById('statDebtorsCount').innerText = debtorsCount + ' نفر';
+  }
+
+  // بستن مودال‌ها با کلیک بیرون
+  document.querySelectorAll('.modal-backdrop').forEach(modal => {
+    modal.addEventListener('click', function(e) {
+      if (e.target === this) this.style.display = 'none';
+    });
+  });
+
+  // Init
+  document.getElementById('todayJalaliBar').innerText = 'تاریخ شمسی امروز: ' + getTodayJalaliDisplay() + ' (' + getTodayJalali() + ')';
+  document.getElementById('ghOwnerInput').value = ghConfig.owner || '';
+  document.getElementById('ghRepoInput').value = ghConfig.repo || '';
+  document.getElementById('ghPathInput').value = ghConfig.path || 'meshkat-data.json';
+  document.getElementById('ghTokenInput').value = ghConfig.token || '';
+  document.getElementById('cardNumberInput').value = cardNumber || '';
+  setUnsyncedState(false);
+
+  addInstallmentField();
+  renderTermsUI();
+  renderAccountsSelects();
+  render();
+</script>
+</body>
+</html>
