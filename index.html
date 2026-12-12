@@ -51,23 +51,15 @@
     }
 
     #lockScreen {
-      position: fixed;
-      inset: 0;
+      position: fixed; inset: 0;
       background: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 55%, #0284c7 100%);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      z-index: 100;
-      padding: 18px;
+      display: flex; align-items: center; justify-content: center;
+      z-index: 100; padding: 18px;
     }
 
     .lock-card {
-      background: #fff;
-      width: 100%;
-      max-width: 410px;
-      border-radius: 20px;
-      padding: 28px 24px;
-      text-align: center;
+      background: #fff; width: 100%; max-width: 410px;
+      border-radius: 20px; padding: 28px 24px; text-align: center;
       box-shadow: 0 20px 45px rgba(15, 23, 42, 0.28);
       border: 1px solid rgba(255, 255, 255, 0.6);
     }
@@ -111,10 +103,7 @@
       font-weight: 600;
     }
 
-    .container {
-      max-width: 1240px; width: 100%; margin: 20px auto;
-      padding: 0 14px; flex: 1;
-    }
+    .container { max-width: 1240px; width: 100%; margin: 20px auto; padding: 0 14px; flex: 1; }
 
     .stats {
       display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
@@ -230,22 +219,12 @@
 
     #mobileHeaderToggle {
       display: none;
-      position: fixed;
-      top: 12px;
-      left: 12px;
-      z-index: 30;
-      width: 42px;
-      height: 42px;
-      border-radius: 10px;
-      background: rgba(255, 255, 255, 0.22);
-      color: #fff;
+      position: fixed; top: 12px; left: 12px; z-index: 30;
+      width: 42px; height: 42px; border-radius: 10px;
+      background: rgba(255, 255, 255, 0.22); color: #fff;
       border: 1px solid rgba(255, 255, 255, 0.35);
-      font-size: 22px;
-      font-weight: bold;
-      cursor: pointer;
-      align-items: center;
-      justify-content: center;
-      padding: 0;
+      font-size: 22px; font-weight: bold; cursor: pointer;
+      align-items: center; justify-content: center; padding: 0;
       transition: background 0.2s, border-color 0.2s;
       -webkit-tap-highlight-color: transparent;
     }
@@ -254,21 +233,34 @@
       #mobileHeaderToggle { display: flex; }
       header {
         padding-left: 62px;
-        max-height: 300px;
-        overflow: hidden;
+        max-height: 300px; overflow: hidden;
         transition: max-height 0.3s ease, opacity 0.25s ease, padding 0.25s ease;
       }
       body.header-hidden header {
-        max-height: 0;
-        padding-top: 0;
-        padding-bottom: 0;
-        opacity: 0;
-        pointer-events: none;
+        max-height: 0; padding-top: 0; padding-bottom: 0;
+        opacity: 0; pointer-events: none;
       }
       body.header-hidden #mobileHeaderToggle {
         background: rgba(30, 58, 138, 0.92);
         border-color: rgba(255, 255, 255, 0.45);
       }
+    }
+
+    .student-note-input {
+      width: 100%;
+      min-width: 130px;
+      min-height: 40px;
+      font-size: 12px;
+      padding: 4px 6px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #fffef5;
+      resize: vertical;
+    }
+    .student-note-input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.15);
     }
 
     @media print {
@@ -300,10 +292,10 @@
   <div class="modal-box" style="max-width:440px; text-align:center;">
     <h3 style="margin-top:0; color:var(--primary-dark);">همگام‌سازی اطلاعات با ابر پشتیبان (گیت‌هاب)</h3>
     <p style="font-size:14px; line-height:1.8; color:#334155;">
-      پیشنهاد می‌شود پیش از شروع ثبت یا ویرایش اطلاعات، آخرین نسخه داده‌ها را از مخزن پشتیبان گیت‌هاب دریافت و به‌روزرسانی کنید تا اطلاعات گوشی و لپ‌تاپ یکسان باشند.
+      پیشنهاد می‌شود پیش از شروع ثبت یا ویرایش اطلاعات، آخرین نسخه داده‌ها را از مخزن پشتیبان گیت‌هاب دریافت کنید تا اطلاعات گوشی و لپ‌تاپ یکسان باشند.
     </p>
     <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:16px;">
-      <button class="btn-success" onclick="handleStartupSync()">به‌روزرسانی از ابر پشتیبان (گیت‌هاب)</button>
+      <button class="btn-success" onclick="handleStartupSync()">دریافت اطلاعات از گیت‌هاب</button>
       <button class="btn-dark" onclick="closeModal('startupSyncModal')">ادامه با داده‌های فعلی دستگاه</button>
     </div>
   </div>
@@ -335,28 +327,54 @@
     </div>
     <div class="header-actions">
       <span id="syncIndicator" class="sync-badge">وضعیت ابر: آماده</span>
-      <button class="btn-light btn-sm" onclick="syncPushToGitHub(false)">به‌روزرسانی ابر پشتیبان (ذخیره در گیت‌هاب)</button>
+      <button class="btn-light btn-sm" onclick="syncPushToGitHub(false)">ارسال داده به گیت‌هاب</button>
       <button class="btn-warning btn-sm" onclick="syncPullFromGitHub(false)">دریافت از گیت‌هاب</button>
     </div>
   </div>
 </header>
 
 <div class="container">
-  <div class="stats">
-    <div class="stat-card"><span>کل شهریه ثبت‌شده</span><strong id="statTotal">0 تومان</strong></div>
-    <div class="stat-card"><span>کل دریافتی (وصول‌شده)</span><strong class="text-success" id="statPaid">0 تومان</strong></div>
-    <div class="stat-card"><span>کل بدهی (مطالبات)</span><strong class="text-danger" id="statDebt">0 تومان</strong></div>
-    <div class="stat-card"><span>تعداد بدهکاران</span><strong class="text-danger" id="statDebtorsCount">0 نفر</strong></div>
-  </div>
-
   <div class="tabs">
-    <button class="tab-btn active" id="btn-tab-debtors" onclick="switchTab('debtors', this)">لیست بدهکاران و ایتا/پیامک</button>
-    <button class="tab-btn" id="btn-tab-all" onclick="switchTab('all', this)">همه دانش‌آموزان و ترم‌ها</button>
+    <button class="tab-btn active" id="btn-tab-overview" onclick="switchTab('overview', this)">وضعیت کلی حساب</button>
+    <button class="tab-btn" id="btn-tab-debtors" onclick="switchTab('debtors', this)">لیست بدهکاران</button>
+    <button class="tab-btn" id="btn-tab-all" onclick="switchTab('all', this)">همه دانش‌آموزان</button>
     <button class="tab-btn" id="btn-tab-add" onclick="switchTab('add', this)">+ ثبت شهریه و قسط</button>
-    <button class="tab-btn" id="btn-tab-sync" onclick="requestProtectedTab('sync', this)">تنظیمات، اکسل، پشتیبان و انتقال ترم</button>
+    <button class="tab-btn" id="btn-tab-sync" onclick="requestProtectedTab('sync', this)">تنظیمات، اکسل و پشتیبان</button>
   </div>
 
-  <div id="tab-debtors" class="card">
+  <!-- تب ۰: وضعیت کلی حساب -->
+  <div id="tab-overview" class="card">
+    <div class="card-header">
+      <h2>وضعیت کلی حساب آموزشگاه</h2>
+    </div>
+
+    <div class="stats">
+      <div class="stat-card"><span>کل شهریه ثبت‌شده</span><strong id="statTotal">0 تومان</strong></div>
+      <div class="stat-card"><span>کل دریافتی (وصول‌شده)</span><strong class="text-success" id="statPaid">0 تومان</strong></div>
+      <div class="stat-card"><span>کل بدهی (مطالبات)</span><strong class="text-danger" id="statDebt">0 تومان</strong></div>
+      <div class="stat-card"><span>تعداد بدهکاران</span><strong class="text-danger" id="statDebtorsCount">0 نفر</strong></div>
+    </div>
+
+    <h3 style="margin-top:24px; font-size:16px; color:var(--primary-dark);">تفکیک بر اساس ترم</h3>
+    <div class="table-wrap" style="margin-top:10px;">
+      <table>
+        <thead>
+          <tr>
+            <th>ترم</th>
+            <th>تعداد دانش‌آموز</th>
+            <th>کل شهریه</th>
+            <th>دریافتی</th>
+            <th>بدهی</th>
+            <th>تعداد بدهکار</th>
+          </tr>
+        </thead>
+        <tbody id="overviewTermTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- تب ۱: بدهکاران -->
+  <div id="tab-debtors" class="card hidden">
     <div class="card-header">
       <h2>دانش‌آموزان بدهکار و یادآوری ایتا/پیامک</h2>
       <button class="btn-success btn-sm" onclick="exportDebtorsXLSX()">خروجی اکسل بدهکاران (.xlsx)</button>
@@ -364,9 +382,9 @@
     <div class="filter-bar">
       <input type="text" id="searchDebtor" placeholder="جستجو نام دانش‌آموز یا شماره تماس..." onkeyup="render()" />
       <select id="sortDebtors" onchange="render()">
+        <option value="due_asc" selected>مرتب‌سازی: نزدیک‌ترین بدهی / سررسید</option>
         <option value="debt_desc">مرتب‌سازی: بیشترین بدهی</option>
         <option value="debt_asc">مرتب‌سازی: کمترین بدهی</option>
-        <option value="due_asc">مرتب‌سازی: نزدیک‌ترین / معوقه‌ترین تاریخ قسط</option>
         <option value="due_desc">مرتب‌سازی: دیرترین تاریخ قسط</option>
         <option value="name_asc">مرتب‌سازی: حروف الفبا</option>
       </select>
@@ -375,7 +393,8 @@
       <table>
         <thead>
           <tr>
-            <th>نام دانش‌آموز</th>
+            <th>نام / نام پدر</th>
+            <th>رشته تحصیلی</th>
             <th>ترم</th>
             <th>کل شهریه</th>
             <th>پرداختی</th>
@@ -389,9 +408,10 @@
     </div>
   </div>
 
+  <!-- تب ۲: همه دانش‌آموزان -->
   <div id="tab-all" class="card hidden">
     <div class="card-header">
-      <h2>دفتر کل حساب دانش‌آموزان (بدهکار / بستانکار)</h2>
+      <h2>دفتر کل حساب دانش‌آموزان</h2>
       <button class="btn-success btn-sm" onclick="exportAllXLSX()">خروجی اکسل کل دفتر (.xlsx)</button>
     </div>
     <div class="filter-bar">
@@ -411,13 +431,15 @@
       <table>
         <thead>
           <tr>
-            <th>نام دانش‌آموز</th>
-            <th>شماره تماس</th>
+            <th>نام / نام پدر</th>
+            <th>رشته تحصیلی</th>
+            <th>شماره همراه</th>
             <th>ترم</th>
             <th>شهریه کل</th>
             <th>پرداختی</th>
             <th>سررسید قسط</th>
             <th>وضعیت حساب</th>
+            <th>توضیحات</th>
             <th>عملیات</th>
           </tr>
         </thead>
@@ -426,13 +448,16 @@
     </div>
   </div>
 
+  <!-- تب ۳: ثبت -->
   <div id="tab-add" class="card hidden">
     <div class="card-header">
       <h2>ثبت دانش‌آموز، پیش‌پرداخت و قسط‌بندی ترم</h2>
     </div>
     <div class="form-grid">
       <div><label>نام و نام خانوادگی دانش‌آموز</label><input type="text" id="stName" placeholder="مثلاً: سارا محمدی" /></div>
-      <div><label>شماره موبایل دانش‌آموز (جهت ایتا/پیامک)</label><input type="tel" id="stPhone" placeholder="09121234567" /></div>
+      <div><label>نام پدر</label><input type="text" id="stFatherName" placeholder="مثلاً: محمد" /></div>
+      <div><label>رشته تحصیلی</label><input type="text" id="stField" placeholder="مثلاً: ریاضی / تجربی / انسانی" /></div>
+      <div><label>شماره همراه دانش‌آموز (جهت ایتا/پیامک)</label><input type="tel" id="stPhone" placeholder="09121234567" /></div>
       <div><label>انتخاب ترم از لیست</label><select id="stTerm" class="term-select"></select></div>
       <div><label>مبلغ کل شهریه (تومان)</label><input type="number" id="stTotalFee" placeholder="4000000" /></div>
       <div><label>مبلغ پیش‌پرداخت (تومان)</label><input type="number" id="stInitAmount" value="0" /></div>
@@ -458,6 +483,7 @@
     </div>
   </div>
 
+  <!-- تب ۴: تنظیمات -->
   <div id="tab-sync" class="card hidden">
     <div class="card-header">
       <h2>تنظیمات، ورود/خروجی اکسل، مدیریت ترم‌ها و همگام‌سازی</h2>
@@ -474,9 +500,17 @@
     <hr style="border:none; border-top:1px solid var(--border); margin:18px 0;" />
 
     <div class="section-title">۲. وارد کردن لیست دانش‌آموزان از فایل اکسل (.xlsx / .csv)</div>
-    <p style="font-size: 13px; color: #475569; margin-top:0;">
-      ستون‌ها: <code>نام دانش‌آموز</code>، <code>شماره تماس</code>، <code>ترم</code>، <code>شهریه کل</code>، <code>پرداختی اولیه</code>، <code>تاریخ سررسید</code>.
-    </p>
+    <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:10px; padding:12px; margin-bottom:12px; font-size:13px; line-height:2;">
+      <strong>📋 ستون‌های فایل اکسل (به همین ترتیب):</strong><br/>
+      <code style="background:#fff; padding:2px 6px; border-radius:4px; margin:2px;">۱. نام دانش‌آموز</code>
+      <code style="background:#fff; padding:2px 6px; border-radius:4px; margin:2px;">۲. نام پدر</code>
+      <code style="background:#fff; padding:2px 6px; border-radius:4px; margin:2px;">۳. رشته تحصیلی</code>
+      <code style="background:#fff; padding:2px 6px; border-radius:4px; margin:2px;">۴. شماره همراه</code>
+      <code style="background:#fff; padding:2px 6px; border-radius:4px; margin:2px;">۵. ترم</code>
+      <code style="background:#fff; padding:2px 6px; border-radius:4px; margin:2px;">۶. شهریه کل</code>
+      <code style="background:#fff; padding:2px 6px; border-radius:4px; margin:2px;">۷. پرداختی اولیه</code>
+      <code style="background:#fff; padding:2px 6px; border-radius:4px; margin:2px;">۸. تاریخ سررسید</code>
+    </div>
     <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
       <input type="file" id="importStudentsExcelInput" accept=".xlsx,.xls,.csv" onchange="importStudentsFromExcel(event)" style="max-width:340px;" />
       <button class="btn-dark btn-sm" onclick="downloadSampleStudentsExcel()">دانلود فایل نمونه اکسل</button>
@@ -493,7 +527,7 @@
     </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
       <button class="btn-primary btn-sm" onclick="saveGitHubConfig()">ذخیره تنظیمات گیت‌هاب</button>
-      <button class="btn-success btn-sm" onclick="syncPushToGitHub(false)">ارسال و ذخیره در گیت‌هاب</button>
+      <button class="btn-success btn-sm" onclick="syncPushToGitHub(false)">ارسال داده به گیت‌هاب</button>
       <button class="btn-warning btn-sm" onclick="syncPullFromGitHub(false)">دریافت از گیت‌هاب</button>
     </div>
 
@@ -589,7 +623,7 @@
       </label>
       <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
         <input type="checkbox" id="carryDebtCheckbox" style="width:auto;" checked />
-        انتقال مانده <b>بدهکاری</b> ترم قبل به‌عنوان بدهی اولیه (balanceFromPreviousTerm) در ترم جدید
+        انتقال مانده <b>بدهکاری</b> ترم قبل به‌عنوان بدهی اولیه در ترم جدید
       </label>
     </div>
     <div style="margin-top: 14px;">
@@ -604,7 +638,11 @@
     <input type="hidden" id="editStudentId" />
     <label>نام و نام خانوادگی</label>
     <input type="text" id="editStName" />
-    <label style="margin-top:8px;">شماره موبایل</label>
+    <label style="margin-top:8px;">نام پدر</label>
+    <input type="text" id="editStFatherName" />
+    <label style="margin-top:8px;">رشته تحصیلی</label>
+    <input type="text" id="editStField" />
+    <label style="margin-top:8px;">شماره همراه</label>
     <input type="tel" id="editStPhone" />
     <label style="margin-top:8px;">ترم</label>
     <select id="editStTerm" class="term-select"></select>
@@ -614,6 +652,8 @@
     <input type="number" id="editStPrevBalance" value="0" />
     <label style="margin-top:8px;">اقساط (هر خط: مبلغ و تاریخ شمسی با کاما)</label>
     <textarea id="editStInstallments" rows="3" placeholder="1500000, 1405/10/25"></textarea>
+    <label style="margin-top:8px;">توضیحات</label>
+    <textarea id="editStNotes" rows="2" placeholder="توضیحات اضافی درباره این دانش‌آموز..."></textarea>
     <div style="margin-top:14px; display:flex; gap:8px;">
       <button class="btn-success" onclick="saveStudentEdit()">ذخیره تغییرات</button>
       <button class="btn-danger" onclick="closeModal('editStudentModal')">انصراف</button>
@@ -690,6 +730,10 @@
   let pendingProtectedTab = null;
   let activeLedgerStudentId = null;
 
+  function escapeHtml(str) {
+    return String(str || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
   function normalizeDigits(str) {
     return String(str || '')
       .replace(/[۰-۹]/g, function(d) { return '۰۱۲۳۴۵۶۷۸۹'.indexOf(d); })
@@ -733,6 +777,29 @@
     document.body.classList.toggle('header-hidden');
   }
 
+  // ذخیره توضیحات بدون re-render (برای جلوگیری از از دست دادن focus)
+  function saveNoteInline(id, text) {
+    const st = students.find(s => s.id === id);
+    if (!st) return;
+    if ((st.notes || '') === text) return;
+    st.notes = text;
+    st.updatedAt = Date.now();
+    localStorage.setItem(DB_KEY, JSON.stringify(students));
+    setLocalDataTimestamp(Date.now());
+    setUnsyncedState(true);
+  }
+
+  function quickEditNote(id) {
+    const st = students.find(s => s.id === id);
+    if (!st) return;
+    const updated = prompt('توضیحات برای ' + st.name + ':', st.notes || '');
+    if (updated === null) return;
+    if ((st.notes || '') === updated) return;
+    st.notes = updated;
+    st.updatedAt = Date.now();
+    saveAll();
+  }
+
   function touchStudent(st) { st.updatedAt = Date.now(); }
 
   function getLocalDataTimestamp() {
@@ -769,7 +836,7 @@
   window.addEventListener('beforeunload', function (e) {
     if (hasUnsyncedChanges) {
       e.preventDefault();
-      e.returnValue = 'تغییرات جدیدی ثبت شده است که هنوز در ابر پشتیبان ذخیره نشده‌اند.';
+      e.returnValue = 'تغییرات جدیدی ثبت شده است که هنوز به گیت‌هاب ارسال نشده‌اند. آیا مطمئن هستید که می‌خواهید خارج شوید؟';
     }
   });
 
@@ -777,7 +844,7 @@
     hasUnsyncedChanges = flag;
     const ind = document.getElementById('syncIndicator');
     if (flag) {
-      ind.innerText = 'دارای تغییرات ذخیره‌نشده';
+      ind.innerText = 'دارای تغییرات ارسال‌نشده';
       ind.classList.add('blink-unsaved');
     } else {
       ind.innerText = ghConfig.owner && ghConfig.repo ? 'وضعیت ابر: همگام' : 'وضعیت: ذخیره محلی';
@@ -966,11 +1033,11 @@
 
       const localTs = getLocalDataTimestamp();
       if (!silent && remoteTs > 0 && localTs > 0 && remoteTs > localTs) {
-        const proceed = confirmOverwrite(localTs, remoteTs, 'ارسال به گیت‌هاب (جایگزینی ابری با محلی)');
+        const proceed = confirmOverwrite(localTs, remoteTs, 'ارسال داده به گیت‌هاب (جایگزینی ابری با محلی)');
         if (!proceed) { ind.innerText = 'لغو شد (نسخه ابری حفظ شد)'; return; }
       }
 
-      ind.innerText = 'در حال ارسال به گیت‌هاب...';
+      ind.innerText = 'در حال ارسال داده به گیت‌هاب...';
       const now = Date.now();
       setLocalDataTimestamp(now);
 
@@ -990,9 +1057,9 @@
         throw new Error(errData.message || ('HTTP ' + putRes.status));
       }
       setUnsyncedState(false);
-      if (!silent) alert('اطلاعات با موفقیت در گیت‌هاب ذخیره شد.');
+      if (!silent) alert('اطلاعات با موفقیت به گیت‌هاب ارسال شد.');
     } catch (err) {
-      ind.innerText = 'خطا در اتصال گیت‌هاب';
+      ind.innerText = 'خطا در ارسال به گیت‌هاب';
       if (!silent) alert('خطا در ارسال به گیت‌هاب: ' + err.message);
     }
   }
@@ -1038,7 +1105,7 @@
       saveAll(false);
       setLocalDataTimestamp(remoteTs || Date.now());
       setUnsyncedState(false);
-      if (!silent) alert('اطلاعات از گیت‌هاب دریافت و جایگزین شد.');
+      if (!silent) alert('اطلاعات از گیت‌هاب دریافت شد.');
     } catch (err) {
       ind.innerText = 'خطا در دریافت گیت‌هاب';
       if (!silent) alert('خطا در دریافت از گیت‌هاب: ' + err.message);
@@ -1102,6 +1169,8 @@
 
   function saveStudent() {
     const name = document.getElementById('stName').value.trim();
+    const fatherName = document.getElementById('stFatherName').value.trim();
+    const fieldOfStudy = document.getElementById('stField').value.trim();
     const phone = normalizeDigits(document.getElementById('stPhone').value);
     const term = document.getElementById('stTerm').value.trim() || termsList[0] || 'ترم زمستان ۱۴۰۵';
     const totalFee = Number(document.getElementById('stTotalFee').value || 0);
@@ -1109,7 +1178,7 @@
     const initMethod = document.getElementById('stInitMethod').value;
     const initAccount = initMethod === 'کارت به کارت / پوز' ? document.getElementById('stInitAccount').value : 'صندوق نقدی';
 
-    if (!name || totalFee <= 0) return alert('لطفاً نام و مبلغ کل شهریه را وارد کنید.');
+    if (!name || totalFee <= 0) return alert('لطفاً نام دانش‌آموز و مبلغ کل شهریه را وارد کنید.');
 
     const installments = [];
     document.querySelectorAll('.installment-row').forEach(row => {
@@ -1128,12 +1197,15 @@
 
     students.push({
       id: Date.now().toString() + Math.random().toString(36).slice(2, 6),
-      name, phone, term, totalFee, installments, payments,
+      name, fatherName, fieldOfStudy, phone, term, totalFee, installments, payments,
       balanceFromPreviousTerm: 0,
+      notes: '',
       updatedAt: Date.now()
     });
 
     document.getElementById('stName').value = '';
+    document.getElementById('stFatherName').value = '';
+    document.getElementById('stField').value = '';
     document.getElementById('stPhone').value = '';
     document.getElementById('stTotalFee').value = '';
     document.getElementById('stInitAmount').value = '0';
@@ -1150,6 +1222,8 @@
     renderTermsUI();
     document.getElementById('editStudentId').value = st.id;
     document.getElementById('editStName').value = st.name;
+    document.getElementById('editStFatherName').value = st.fatherName || '';
+    document.getElementById('editStField').value = st.fieldOfStudy || '';
     document.getElementById('editStPhone').value = st.phone || '';
     const editTermSel = document.getElementById('editStTerm');
     if (st.term && !termsList.includes(st.term)) {
@@ -1162,6 +1236,7 @@
     document.getElementById('editStPrevBalance').value = getPrevBalance(st);
     document.getElementById('editStInstallments').value = (st.installments || [])
       .map(i => `${i.amount}, ${i.dueDate}`).join('\n');
+    document.getElementById('editStNotes').value = st.notes || '';
     document.getElementById('editStudentModal').style.display = 'flex';
   }
 
@@ -1171,10 +1246,13 @@
     if (!st) return;
 
     const name = document.getElementById('editStName').value.trim();
+    const fatherName = document.getElementById('editStFatherName').value.trim();
+    const fieldOfStudy = document.getElementById('editStField').value.trim();
     const phone = normalizeDigits(document.getElementById('editStPhone').value);
     const term = document.getElementById('editStTerm').value.trim();
     const totalFee = Number(document.getElementById('editStTotalFee').value || 0);
     const prevBalance = Number(document.getElementById('editStPrevBalance').value || 0);
+    const notes = document.getElementById('editStNotes').value;
     if (!name || totalFee <= 0) return alert('نام و مبلغ شهریه معتبر وارد کنید.');
 
     const instLines = document.getElementById('editStInstallments').value.split('\n');
@@ -1189,11 +1267,14 @@
     });
 
     st.name = name;
+    st.fatherName = fatherName;
+    st.fieldOfStudy = fieldOfStudy;
     st.phone = phone;
     st.term = term;
     st.totalFee = totalFee;
     st.installments = installments;
     st.balanceFromPreviousTerm = prevBalance;
+    st.notes = notes;
     touchStudent(st);
 
     saveAll();
@@ -1381,9 +1462,6 @@
     }
   }
 
-  // =========================================================
-  // استخراج نام ماه شمسی از تاریخ
-  // =========================================================
   function getMonthNameFromJalaliDate(dateStr) {
     const months = ['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
     try {
@@ -1397,9 +1475,6 @@
     return null;
   }
 
-  // =========================================================
-  // ساخت متن پیامک — یک نسخه ثابت با فرمت «یادآوری شهریه مشکات»
-  // =========================================================
   function buildSmsText(st) {
     const info = getInstallmentInfo(st);
     const debt = getDebt(st);
@@ -1410,38 +1485,29 @@
     lines.push(`${st.name} عزیز،`);
     lines.push(`یادآوری شهریه مشکات:`);
 
-    // حالت ۲: کاملاً تسویه
     if (debt <= 0) {
       lines.push(`حساب شما تسویه است. با تشکر از همراهی شما.`);
       return lines.join('\n');
     }
 
-    // خط بدهی کل
     lines.push(`مانده کل بدهی ترم ${st.term} ${sep(debt)}ت`);
 
-    // خط قسط کنونی
     if (info.currentItem) {
       const monthName = getMonthNameFromJalaliDate(info.currentItem.dueDate) || 'قسط جاری';
       lines.push(`باقیمانده قسط فعلی (${monthName}): ${sep(info.remainingOfCurrent)}ت`);
     } else {
-      // حالت ۱: قسط کنونی null ولی بدهی دارد
       lines.push(`کل بدهی قابل پرداخت: ${sep(debt)}ت`);
     }
 
-    // شماره کارت (اگر ثبت شده باشد)
     if (digits) {
       lines.push(`شماره کارت: ${digits}`);
     }
 
-    // جمله پایانی
     lines.push(`لطفا پس از واریز، فیش را در ایتا بفرستید`);
 
     return lines.join('\n');
   }
 
-  // =========================================================
-  // ارسال پیامک با پیش‌پر کردن شماره و متن در اپ پیامک گوشی
-  // =========================================================
   function sendSmsReminder(id) {
     const st = students.find(s => s.id === id);
     if (!st) return;
@@ -1473,9 +1539,7 @@
       ? `sms:${phone}&body=${encodedBody}`
       : `sms:${phone}?body=${encodedBody}`;
 
-    const cardWarning = hasCard
-      ? ''
-      : `\n⚠️ شماره کارت در تنظیمات ثبت نشده است؛ خط آن در متن حذف شد.\n`;
+    const cardWarning = hasCard ? '' : `\n⚠️ شماره کارت در تنظیمات ثبت نشده است؛ خط آن در متن حذف شد.\n`;
 
     const preview =
       `📱 ارسال پیامک به:\n` +
@@ -1573,14 +1637,21 @@
       ? `<div><strong>مانده از ترم قبل:</strong> <span class="${prevBal > 0 ? 'text-danger' : 'text-success'}">${formatMoney(prevBal)}</span> | <strong>جمع کل قابل پرداخت:</strong> ${formatMoney(totalOwed)}</div>`
       : '';
 
+    const infoLine = `<div><strong>نام پدر:</strong> ${st.fatherName || '-'} | <strong>رشته:</strong> ${st.fieldOfStudy || '-'} | <strong>همراه:</strong> ${st.phone || '-'}</div>`;
+    const notesLine = st.notes
+      ? `<div style="background:#fef9c3; border:1px solid #fde047; border-radius:8px; padding:8px; margin-top:6px;"><strong>📝 توضیحات:</strong> ${escapeHtml(st.notes)}</div>`
+      : '';
+
     document.getElementById('ledgerTitle').innerText = 'ریز کل واریزی‌ها و پرونده: ' + st.name;
     document.getElementById('ledgerContent').innerHTML = `
       <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:12px; margin-bottom:10px; line-height:1.9;">
-        <div><strong>نام:</strong> ${st.name} | <strong>تماس:</strong> ${st.phone || '-'} | <strong>ترم:</strong> ${st.term}</div>
+        <div><strong>نام:</strong> ${st.name} | <strong>ترم:</strong> ${st.term}</div>
+        ${infoLine}
         <div><strong>شهریه ترم جاری:</strong> ${formatMoney(st.totalFee)} | <strong>کل پرداختی:</strong> ${formatMoney(allPaid)} | <strong>وضعیت:</strong> ${statusText}</div>
         ${prevBalLine}
         <div><strong>اقساط:</strong> ${instSummary}</div>
         <div><strong>جمع واریزی در بازه انتخاب‌شده:</strong> <span class="text-success">${formatMoney(filteredSum)}</span></div>
+        ${notesLine}
       </div>
       <table>
         <thead>
@@ -1599,9 +1670,10 @@
       <p style="text-align:center; font-size:13px; margin:0 0 14px;">تاریخ صدور: ${getTodayJalali()} | ترم گزارش: ${selectedTerm === 'all' ? 'همه ترم‌ها' : selectedTerm}</p>
       <hr/>
       <p style="line-height:1.9;">
-        <strong>نام:</strong> ${st.name} &nbsp;|&nbsp; <strong>تماس:</strong> ${st.phone || '-'} &nbsp;|&nbsp; <strong>ترم:</strong> ${st.term}<br/>
+        <strong>نام:</strong> ${st.name} &nbsp;|&nbsp; <strong>نام پدر:</strong> ${st.fatherName || '-'} &nbsp;|&nbsp; <strong>رشته:</strong> ${st.fieldOfStudy || '-'} &nbsp;|&nbsp; <strong>همراه:</strong> ${st.phone || '-'} &nbsp;|&nbsp; <strong>ترم:</strong> ${st.term}<br/>
         <strong>شهریه ترم جاری:</strong> ${formatMoney(st.totalFee)} &nbsp;|&nbsp; <strong>کل پرداختی:</strong> ${formatMoney(allPaid)} &nbsp;|&nbsp; <strong>وضعیت:</strong> ${statusText}${prevBalPrint}<br/>
         <strong>اقساط:</strong> ${instSummary} &nbsp;|&nbsp; <strong>جمع واریزی گزارش:</strong> ${formatMoney(filteredSum)}
+        ${st.notes ? '<br/><strong>توضیحات:</strong> ' + escapeHtml(st.notes) : ''}
       </p>
       <table style="margin-top:12px; width:100%; border-collapse:collapse; font-size:13px;">
         <thead>
@@ -1669,9 +1741,14 @@
 
       students.push({
         id: Date.now().toString() + Math.random().toString(36).slice(2, 6),
-        name: oldSt.name, phone: oldSt.phone, term: dstTerm,
+        name: oldSt.name,
+        fatherName: oldSt.fatherName || '',
+        fieldOfStudy: oldSt.fieldOfStudy || '',
+        phone: oldSt.phone,
+        term: dstTerm,
         totalFee: newFee, installments, payments,
         balanceFromPreviousTerm: newPrevBal,
+        notes: '',
         updatedAt: Date.now()
       });
       count++;
@@ -1703,8 +1780,8 @@
 
   function downloadSampleStudentsExcel() {
     const sample = [
-      ['نام دانش‌آموز', 'شماره تماس', 'ترم', 'شهریه کل', 'پرداختی اولیه', 'تاریخ سررسید'],
-      ['علی رضایی', '09120001122', termsList[0] || 'ترم زمستان ۱۴۰۵', 4000000, 1500000, '1405/10/25']
+      ['نام دانش‌آموز', 'نام پدر', 'رشته تحصیلی', 'شماره همراه', 'ترم', 'شهریه کل', 'پرداختی اولیه', 'تاریخ سررسید'],
+      ['علی رضایی', 'محمد رضایی', 'ریاضی', '09120001122', termsList[0] || 'ترم زمستان ۱۴۰۵', 4000000, 1500000, '1405/10/25']
     ];
     downloadXLSXFile('sample-students-meshkat.xlsx', 'نمونه دانش‌آموزان', sample);
   }
@@ -1725,7 +1802,9 @@
         let addedCount = 0;
         rows.forEach(r => {
           const name = String(r['نام دانش‌آموز'] || r['نام'] || r['name'] || '').trim();
-          const phone = normalizeDigits(r['شماره تماس'] || r['موبایل'] || r['phone'] || '');
+          const fatherName = String(r['نام پدر'] || r['father'] || r['fatherName'] || '').trim();
+          const fieldOfStudy = String(r['رشته تحصیلی'] || r['رشته'] || r['field'] || r['fieldOfStudy'] || '').trim();
+          const phone = normalizeDigits(r['شماره همراه'] || r['شماره تماس'] || r['موبایل'] || r['phone'] || '');
           const rawTerm = String(r['ترم'] || r['term'] || termsList[0] || 'ترم زمستان ۱۴۰۵').trim();
           const totalFee = Number(normalizeDigits(r['شهریه کل'] || r['شهریه'] || r['totalFee'] || 0));
           const initPay = Number(normalizeDigits(r['پرداختی اولیه'] || r['پرداختی'] || r['paid'] || 0));
@@ -1747,8 +1826,10 @@
 
           students.push({
             id: Date.now().toString() + Math.random().toString(36).slice(2, 7),
-            name, phone, term: rawTerm, totalFee, installments, payments,
+            name, fatherName, fieldOfStudy, phone, term: rawTerm,
+            totalFee, installments, payments,
             balanceFromPreviousTerm: 0,
+            notes: '',
             updatedAt: Date.now()
           });
           addedCount++;
@@ -1765,26 +1846,26 @@
   }
 
   function exportDebtorsXLSX() {
-    const data = [['نام دانش‌آموز', 'شماره تماس', 'ترم', 'شهریه ترم', 'مانده از قبل', 'جمع قابل پرداخت', 'پرداختی', 'مانده بدهی', 'اقساط']];
+    const data = [['نام دانش‌آموز', 'نام پدر', 'رشته تحصیلی', 'شماره همراه', 'ترم', 'شهریه ترم', 'مانده از قبل', 'جمع قابل پرداخت', 'پرداختی', 'مانده بدهی', 'اقساط', 'توضیحات']];
     students.forEach(st => {
       const debt = getDebt(st);
       if (debt > 0) {
         const prevBal = getPrevBalance(st);
         const insts = (st.installments || []).map(i => `${i.amount} (${i.dueDate})`).join(' | ');
-        data.push([st.name, st.phone || '', st.term, st.totalFee, prevBal, getTotalOwed(st), getTotalPaid(st), debt, insts]);
+        data.push([st.name, st.fatherName || '', st.fieldOfStudy || '', st.phone || '', st.term, st.totalFee, prevBal, getTotalOwed(st), getTotalPaid(st), debt, insts, st.notes || '']);
       }
     });
     downloadXLSXFile('meshkat-debtors.xlsx', 'بدهکاران', data);
   }
 
   function exportAllXLSX() {
-    const data = [['نام', 'شماره تماس', 'ترم', 'شهریه ترم', 'مانده از قبل', 'جمع قابل پرداخت', 'پرداختی', 'اختلاف', 'وضعیت', 'اقساط']];
+    const data = [['نام', 'نام پدر', 'رشته تحصیلی', 'شماره همراه', 'ترم', 'شهریه ترم', 'مانده از قبل', 'جمع قابل پرداخت', 'پرداختی', 'اختلاف', 'وضعیت', 'اقساط', 'توضیحات']];
     students.forEach(st => {
       const balance = getDebt(st);
       const prevBal = getPrevBalance(st);
       const status = balance > 0 ? 'بدهکار' : (balance < 0 ? 'بستانکار' : 'تسویه');
       const insts = (st.installments || []).map(i => `${i.amount} (${i.dueDate})`).join(' | ');
-      data.push([st.name, st.phone || '', st.term, st.totalFee, prevBal, getTotalOwed(st), getTotalPaid(st), balance, status, insts]);
+      data.push([st.name, st.fatherName || '', st.fieldOfStudy || '', st.phone || '', st.term, st.totalFee, prevBal, getTotalOwed(st), getTotalPaid(st), balance, status, insts, st.notes || '']);
     });
     downloadXLSXFile('meshkat-all-students.xlsx', 'دفتر کل', data);
   }
@@ -1845,23 +1926,63 @@
     return sorted[0];
   }
 
-  function render() {
+  function renderOverview() {
     let totalAll = 0, paidAll = 0, debtAll = 0, debtorsCount = 0;
-    const todayStr = getTodayJalali();
-    const searchDebtor = (document.getElementById('searchDebtor')?.value || '').trim();
-    const sortDebtorMode = document.getElementById('sortDebtors')?.value || 'debt_desc';
-    const searchAll = (document.getElementById('searchAll')?.value || '').trim();
-    const termFilter = document.getElementById('filterTerm')?.value || 'all';
-    const sortAllMode = document.getElementById('sortAll')?.value || 'default';
+    const termMap = {};
 
     students.forEach(st => {
       const paid = getTotalPaid(st);
       const balance = getDebt(st);
-      totalAll += Number(st.totalFee) + getPrevBalance(st);
+      const total = Number(st.totalFee) + getPrevBalance(st);
+      totalAll += total;
       paidAll += paid;
       if (balance > 0) { debtAll += balance; debtorsCount++; }
+
+      const term = st.term || 'نامشخص';
+      if (!termMap[term]) termMap[term] = { count: 0, total: 0, paid: 0, debt: 0, debtors: 0 };
+      termMap[term].count++;
+      termMap[term].total += total;
+      termMap[term].paid += paid;
+      if (balance > 0) {
+        termMap[term].debt += balance;
+        termMap[term].debtors++;
+      }
     });
 
+    document.getElementById('statTotal').innerText = formatMoney(totalAll);
+    document.getElementById('statPaid').innerText = formatMoney(paidAll);
+    document.getElementById('statDebt').innerText = formatMoney(debtAll);
+    document.getElementById('statDebtorsCount').innerText = debtorsCount + ' نفر';
+
+    const overviewTable = document.getElementById('overviewTermTable');
+    if (overviewTable) {
+      const entries = Object.entries(termMap);
+      overviewTable.innerHTML = entries.length
+        ? entries.map(([term, data]) => `
+            <tr>
+              <td><strong>${escapeHtml(term)}</strong></td>
+              <td>${data.count} نفر</td>
+              <td>${formatMoney(data.total)}</td>
+              <td class="text-success">${formatMoney(data.paid)}</td>
+              <td class="text-danger">${formatMoney(data.debt)}</td>
+              <td>${data.debtors} نفر</td>
+            </tr>
+          `).join('')
+        : '<tr><td colspan="6" style="text-align:center;">داده‌ای موجود نیست</td></tr>';
+    }
+  }
+
+  function render() {
+    renderOverview();
+
+    const todayStr = getTodayJalali();
+    const searchDebtor = (document.getElementById('searchDebtor')?.value || '').trim();
+    const sortDebtorMode = document.getElementById('sortDebtors')?.value || 'due_asc';
+    const searchAll = (document.getElementById('searchAll')?.value || '').trim();
+    const termFilter = document.getElementById('filterTerm')?.value || 'all';
+    const sortAllMode = document.getElementById('sortAll')?.value || 'default';
+
+    // === جدول بدهکاران ===
     let debtorList = students.map(st => ({
       ...st,
       paid: getTotalPaid(st),
@@ -1889,11 +2010,14 @@
       const prevNote = st.prevBal > 0
         ? `<br><span class="badge badge-prev" style="font-size:10px;">قبلی: ${formatMoney(st.prevBal)}</span>`
         : '';
+      const fatherLine = st.fatherName ? `<br><small style="color:var(--muted);">پدر: ${escapeHtml(st.fatherName)}</small>` : '';
+      const noteBtnStyle = st.notes ? 'background:#7c3aed;' : 'background:#64748b;';
 
       debtorsBody.innerHTML += `
         <tr>
-          <td><strong>${st.name}</strong> ${isOverdue ? '<span class="badge badge-overdue">معوقه</span>' : ''}${prevNote}</td>
-          <td>${st.term}</td>
+          <td><strong>${escapeHtml(st.name)}</strong> ${isOverdue ? '<span class="badge badge-overdue">معوقه</span>' : ''}${fatherLine}${prevNote}</td>
+          <td>${escapeHtml(st.fieldOfStudy) || '-'}</td>
+          <td>${escapeHtml(st.term)}</td>
           <td>${formatMoney(Number(st.totalFee) + st.prevBal)}</td>
           <td class="text-success">${formatMoney(st.paid)}</td>
           <td class="text-danger"><strong>${formatMoney(st.balance)}</strong></td>
@@ -1904,12 +2028,14 @@
               <button class="btn-success btn-sm" onclick="sendSmsReminder('${st.id}')">📱 پیامک</button>
               <button class="btn-primary btn-sm" onclick="openPayModal('${st.id}')">+ واریز</button>
               <button class="btn-dark btn-sm" onclick="openLedgerModal('${st.id}')">ریز و پرینت</button>
+              <button class="btn-sm" onclick="quickEditNote('${st.id}')" title="${escapeHtml(st.notes || 'افزودن توضیحات')}" style="padding:6px 9px; font-size:13px; ${noteBtnStyle} color:#fff;">📝</button>
             </div>
           </td>
         </tr>
       `;
     });
 
+    // === جدول همه دانش‌آموزان ===
     let allList = students.map(st => ({
       ...st,
       paid: getTotalPaid(st),
@@ -1945,15 +2071,21 @@
         ? `${formatMoney(Number(st.totalFee) + st.prevBal)}<br><small style="color:var(--muted);">(${formatMoney(st.totalFee)} + ${formatMoney(st.prevBal)})</small>`
         : formatMoney(st.totalFee);
 
+      const fatherLine = st.fatherName ? `<br><small style="color:var(--muted);">پدر: ${escapeHtml(st.fatherName)}</small>` : '';
+
       allBody.innerHTML += `
         <tr>
-          <td><strong>${st.name}</strong></td>
-          <td>${st.phone || '-'}</td>
-          <td>${st.term}</td>
+          <td><strong>${escapeHtml(st.name)}</strong>${fatherLine}</td>
+          <td>${escapeHtml(st.fieldOfStudy) || '-'}</td>
+          <td>${escapeHtml(st.phone) || '-'}</td>
+          <td>${escapeHtml(st.term)}</td>
           <td style="font-size:12px;">${totalDisplay}</td>
           <td>${formatMoney(st.paid)}</td>
           <td style="font-size:12px;">${dueDisplay}</td>
           <td>${badge}</td>
+          <td>
+            <textarea class="student-note-input" onchange="saveNoteInline('${st.id}', this.value)" placeholder="توضیحات..." rows="2">${escapeHtml(st.notes || '')}</textarea>
+          </td>
           <td>
             <div class="action-group">
               <button class="btn-warning btn-sm" onclick="sendEitaReminder('${st.id}')">📢 ایتا</button>
@@ -1967,11 +2099,6 @@
         </tr>
       `;
     });
-
-    document.getElementById('statTotal').innerText = formatMoney(totalAll);
-    document.getElementById('statPaid').innerText = formatMoney(paidAll);
-    document.getElementById('statDebt').innerText = formatMoney(debtAll);
-    document.getElementById('statDebtorsCount').innerText = debtorsCount + ' نفر';
   }
 
   document.querySelectorAll('.modal-backdrop').forEach(modal => {
