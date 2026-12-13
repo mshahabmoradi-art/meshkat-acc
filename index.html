@@ -23,6 +23,10 @@
       0%, 100% { opacity: 1; transform: scale(1); }
       50% { opacity: 0.35; transform: scale(0.98); }
     }
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateX(-50%) translateY(-20px); }
+      to { opacity: 1; transform: translateX(-50%) translateY(0); }
+    }
     .blink-unsaved {
       animation: blinkAlert 1.1s infinite ease-in-out;
       background: #fef2f2 !important; color: #b91c1c !important;
@@ -71,6 +75,20 @@
       font-size: 13px; padding: 6px 13px; border-radius: 999px;
       background: rgba(255, 255, 255, 0.16); border: 1px solid rgba(255, 255, 255, 0.25);
       font-weight: 600;
+    }
+    /* 🆕 نشانگر خطا با کادر قرمز */
+    .sync-badge.error-state {
+      background: #dc2626 !important;
+      color: #fff !important;
+      border: 2px solid #b91c1c !important;
+      font-weight: 800 !important;
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.3) !important;
+    }
+    .sync-badge.success-state {
+      background: #15803d !important;
+      color: #fff !important;
+      border: 2px solid #166534 !important;
+      font-weight: 700 !important;
     }
     .container { max-width: 1240px; width: 100%; margin: 20px auto; padding: 0 14px; flex: 1; }
     .stats {
@@ -140,6 +158,7 @@
     .badge-prev { background: #9333ea; }
     .badge-unknown { background: #64748b; }
     .badge-partial { background: #f59e0b; }
+    .badge-new { background: #ec4899; }
     .hidden { display: none !important; }
     .installment-row { display: flex; gap: 8px; margin-bottom: 8px; align-items: center; flex-wrap: wrap; }
     .action-group { display: flex; gap: 5px; flex-wrap: wrap; }
@@ -313,9 +332,6 @@
       <button class="btn-success" onclick="sendGroupSmsNow()">📤 باز کردن اپ پیامک</button>
       <button class="btn-danger" onclick="closeModal('groupSmsModal')">بستن</button>
     </div>
-    <p style="font-size:11.5px; color:var(--muted); margin-top:10px; line-height:1.6;">
-      ⚠️ این روش از اپلیکیشن پیامک گوشی شما استفاده می‌کند. در برخی نسخه‌های iOS فقط اولین شماره دریافت می‌کند.
-    </p>
   </div>
 </div>
 
@@ -383,6 +399,7 @@
     <div class="filter-bar">
       <input type="text" id="searchDebtor" placeholder="جستجو..." onkeyup="render()" />
       <select id="sortDebtors" onchange="render()">
+        <option value="latest">🆕 جدیدترین تغییرات</option>
         <option value="due_asc" selected>نزدیک‌ترین سررسید</option>
         <option value="debt_desc">بیشترین بدهی</option>
         <option value="debt_asc">کمترین بدهی</option>
@@ -412,7 +429,8 @@
       <input type="text" id="searchAll" placeholder="جستجو..." onkeyup="render()" />
       <select id="filterTerm" onchange="render()"><option value="all">همه ترم‌ها</option></select>
       <select id="sortAll" onchange="render()">
-        <option value="default">جدیدترین</option>
+        <option value="latest">🆕 جدیدترین تغییرات</option>
+        <option value="default">جدیدترین ثبت‌نام</option>
         <option value="debt_desc">بیشترین بدهی</option>
         <option value="debt_asc">کمترین بدهی</option>
         <option value="due_asc">نزدیک‌ترین سررسید</option>
@@ -436,11 +454,11 @@
   <div id="tab-add" class="card hidden">
     <div class="card-header"><h2>ثبت شهریه و قسط</h2></div>
     <div class="mode-tabs">
-      <button class="mode-tab active" id="mode-tab-new" onclick="toggleAddMode('new')">➕ دانش‌آموز جدید</button>
-      <button class="mode-tab" id="mode-tab-existing" onclick="toggleAddMode('existing')">🔍 افزودن به موجود</button>
+      <button class="mode-tab" id="mode-tab-new" onclick="toggleAddMode('new')">➕ دانش‌آموز جدید</button>
+      <button class="mode-tab active" id="mode-tab-existing" onclick="toggleAddMode('existing')">🔍 افزودن به موجود</button>
     </div>
 
-    <div id="addNewSection">
+    <div id="addNewSection" class="hidden">
       <div class="form-grid">
         <div><label>نام دانش‌آموز</label><input type="text" id="stName" placeholder="سارا محمدی" /></div>
         <div><label>نام پدر</label><input type="text" id="stFatherName" placeholder="محمد" /></div>
@@ -470,7 +488,7 @@
       </div>
     </div>
 
-    <div id="addExistingSection" class="hidden">
+    <div id="addExistingSection">
       <label>جستجو و انتخاب دانش‌آموز:</label>
       <input type="text" id="existingStudentSearch" placeholder="نام یا شماره تلفن..." oninput="filterExistingStudents()" autocomplete="off" />
       <input type="hidden" id="existingStudentId" value="" />
@@ -501,7 +519,7 @@
       </div>
 
       <div style="margin-top: 16px;">
-        <button class="btn-success" onclick="addToExistingStudent()">افزودن</button>
+        <button class="btn-success" onclick="addToExistingStudent()">افزودن به دانش‌آموز</button>
       </div>
     </div>
   </div>
@@ -562,9 +580,9 @@
         <div>
           <strong style="color:var(--primary-dark);">🔁 ارسال و دریافت خودکار فعال</strong>
           <div style="font-size:12.5px; color:#475569; margin-top:4px; line-height:1.7;">
-            ✓ با فعال بودن: هر ۱۰ ثانیه پس از آخرین تغییر، به‌طور خودکار به گیت‌هاب ارسال می‌شود.<br>
-            ✓ بعد از ورود به برنامه، به‌طور خودکار از گیت‌هاب دریافت می‌شود.<br>
-            ✓ دکمه‌های دستی از هدر حذف می‌شوند (اما در همین بخش در دسترس هستند).<br>
+            ✓ با فعال بودن: هر ۵ ثانیه پس از آخرین تغییر، به‌طور خودکار به گیت‌هاب ارسال می‌شود.<br>
+            ✓ بعد از ورود به برنامه، به‌طور خودکار از گیت‌هاب دریافت می‌شود (با نمایش پیام موفقیت/شکست).<br>
+            ✓ دکمه‌های دستی از هدر حذف می‌شوند.<br>
             ✓ با غیرفعال شدن، دکمه‌های دستی به هدر برمی‌گردند.
           </div>
         </div>
@@ -665,20 +683,15 @@
       </div>
     </div>
     <button class="btn-primary btn-sm" onclick="renderRateLimitInfo(true)">🔄 بروزرسانی آمار</button>
-    <p style="font-size:12px; color:var(--muted); margin-top:8px; line-height:1.7;">
-      ℹ️ GitHub برای هر توکن معتبر، ۵۰۰۰ درخواست در ساعت مجاز می‌کند. هر push حدود ۲ درخواست و هر pull ۱ درخواست مصرف می‌کند.
-    </p>
 
     <hr style="border:none; border-top:1px solid var(--border); margin:18px 0;" />
 
     <div class="section-title">۱۱. 💾 پشتیبان در گیت‌هاب (فایل جدید)</div>
     <p style="font-size:13px; color:#475569; margin-top:0;">
-      پشتیبان در پوشه <code style="background:#f1f5f9; padding:2px 6px; border-radius:4px;">backups/</code> با نام دارای تاریخ و ساعت شمسی ساخته می‌شود. فایل اصلی بدون تغییر می‌ماند.
+      پشتیبان در پوشه <code style="background:#f1f5f9; padding:2px 6px; border-radius:4px;">backups/</code> با نام دارای تاریخ و ساعت شمسی ساخته می‌شود.
     </p>
     <div style="background:#f0fdf4; border:1px solid #86efac; border-radius:10px; padding:10px; margin-bottom:12px; font-size:12.5px;">
-      📅 <strong>پشتیبان‌گیری خودکار هفتگی:</strong> هر ۷ روز یک‌بار به‌طور خودکار اجرا می‌شود.<br/>
-      <span style="color:var(--muted);">آخرین پشتیبان:</span>
-      <strong id="lastBackupDate">—</strong>
+      📅 <strong>پشتیبان‌گیری خودکار هفتگی</strong> — آخرین: <strong id="lastBackupDate">—</strong>
     </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
       <input type="text" id="backupCustomName" placeholder="نام دلخواه (اختیاری)" style="max-width:280px;" />
@@ -700,10 +713,10 @@
     <label style="margin-top:8px;">رشته</label><input type="text" id="editStField" />
     <label style="margin-top:8px;">شماره همراه</label><input type="tel" id="editStPhone" />
     <label style="margin-top:8px;">ترم</label><select id="editStTerm" class="term-select"></select>
-    <label style="margin-top:8px;">شهریه کل (خالی = نامشخص)</label><input type="number" id="editStTotalFee" placeholder="برای نامشخص خالی بگذارید" />
+    <label style="margin-top:8px;">شهریه کل (خالی = نامشخص)</label><input type="number" id="editStTotalFee" />
     <label style="margin-top:8px;">مانده از ترم قبل</label><input type="number" id="editStPrevBalance" value="0" />
     <label style="margin-top:8px;">اقساط (هر خط: مبلغ, تاریخ)</label>
-    <textarea id="editStInstallments" rows="3" placeholder="1500000, 1405/10/25"></textarea>
+    <textarea id="editStInstallments" rows="3"></textarea>
     <label style="margin-top:8px;">توضیحات</label>
     <textarea id="editStNotes" rows="2"></textarea>
     <div style="margin-top:14px; display:flex; gap:8px;">
@@ -768,6 +781,7 @@
   const AUTO_SYNC_KEY = 'meshkat_auto_sync_enabled';
   const COMMIT_STATS_KEY = 'meshkat_commit_stats_v1';
   const LAST_BACKUP_MS_KEY = 'meshkat_last_backup_ms';
+  const AUTO_PUSH_DELAY_MS = 5000;
 
   let students = JSON.parse(localStorage.getItem(DB_KEY) || '[]');
   let accounts = JSON.parse(localStorage.getItem(ACC_KEY) || '["حساب جاری آموزشگاه مشکات","کارت‌خوان دفتر مشکات"]');
@@ -780,12 +794,13 @@
   let autoPushTimer = null;
   let autoPushInProgress = false;
   let autoPushFailCount = 0;
+  let syncErrorState = false;
 
   let hasUnsyncedChanges = false;
   let pendingProtectedTab = null;
   let pendingProtectedAction = null;
   let activeLedgerStudentId = null;
-  let currentAddMode = 'new';
+  let currentAddMode = 'existing';
 
   function escapeHtml(str) {
     return String(str || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -818,6 +833,29 @@
   function formatFeeDisplay(st) {
     if (isFeeUnknown(st)) return '<span class="badge badge-unknown" style="font-size:11px;">نامشخص</span>';
     return formatMoney(getFeeNumber(st));
+  }
+
+  // 🆕 نمایش Toast
+  function showToast(message, type = 'info') {
+    const toast = document.createElement('div');
+    const bg = type === 'success' ? '#15803d' : type === 'error' ? '#dc2626' : '#1d4ed8';
+    const border = type === 'success' ? '#166534' : type === 'error' ? '#b91c1c' : '#1e40af';
+    toast.style.cssText = `
+      position: fixed; top: 88px; left: 50%; transform: translateX(-50%);
+      padding: 13px 22px; border-radius: 12px; z-index: 9999;
+      background: ${bg}; color: #fff; border: 2px solid ${border};
+      font-weight: 700; font-size: 14px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.25);
+      animation: slideDown 0.3s ease; max-width: 90vw; text-align: center;
+    `;
+    toast.textContent = message;
+    document.body.appendChild(toast);
+    setTimeout(() => {
+      toast.style.transition = 'opacity 0.5s, transform 0.5s';
+      toast.style.opacity = '0';
+      toast.style.transform = 'translateX(-50%) translateY(-20px)';
+      setTimeout(() => toast.remove(), 500);
+    }, 3500);
   }
 
   function getInstallmentInfo(st) {
@@ -912,6 +950,7 @@
 
   function setUnsyncedState(flag) {
     hasUnsyncedChanges = flag;
+    if (syncErrorState) return;
     const ind = document.getElementById('syncIndicator');
     if (flag) {
       ind.innerText = 'دارای تغییرات ارسال‌نشده';
@@ -922,8 +961,34 @@
     }
   }
 
+  // 🆕 نشانگر خطای هدر با کادر قرمز
+  function setSyncError() {
+    syncErrorState = true;
+    const ind = document.getElementById('syncIndicator');
+    ind.classList.remove('blink-unsaved', 'success-state');
+    ind.classList.add('error-state');
+    ind.innerText = '🔴 خطا در ارسال';
+    setTimeout(() => {
+      syncErrorState = false;
+      ind.classList.remove('error-state');
+      setUnsyncedState(hasUnsyncedChanges);
+    }, 8000);
+  }
+
+  function setSyncSuccess() {
+    syncErrorState = false;
+    const ind = document.getElementById('syncIndicator');
+    ind.classList.remove('error-state', 'blink-unsaved');
+    ind.classList.add('success-state');
+    ind.innerText = '✓ ارسال موفق';
+    setTimeout(() => {
+      ind.classList.remove('success-state');
+      setUnsyncedState(hasUnsyncedChanges);
+    }, 3000);
+  }
+
   // =========================================================
-  // 🔁 خودکارسازی ارسال و دریافت
+  // خودکارسازی
   // =========================================================
   function updateHeaderButtons() {
     const show = !autoSyncEnabled;
@@ -948,7 +1013,7 @@
     if (!autoSyncEnabled) return;
     if (!ghConfig.owner || !ghConfig.repo || !ghConfig.token) return;
     clearTimeout(autoPushTimer);
-    autoPushTimer = setTimeout(executeAutoPush, 10000);
+    autoPushTimer = setTimeout(executeAutoPush, AUTO_PUSH_DELAY_MS);
   }
 
   async function executeAutoPush() {
@@ -962,20 +1027,24 @@
       autoPushFailCount = 0;
     } catch (err) {
       autoPushFailCount++;
+      setSyncError();
       console.warn('Auto-push failed:', err);
     } finally {
       autoPushInProgress = false;
     }
 
     if (hasUnsyncedChanges) {
-      const delay = autoPushFailCount > 3 ? 60000 : 10000;
+      const delay = autoPushFailCount > 3 ? 60000 : AUTO_PUSH_DELAY_MS;
       clearTimeout(autoPushTimer);
       autoPushTimer = setTimeout(executeAutoPush, delay);
     }
   }
 
   async function autoPullAfterLogin() {
-    if (!ghConfig.owner || !ghConfig.repo || !ghConfig.token) return;
+    if (!ghConfig.owner || !ghConfig.repo || !ghConfig.token) {
+      showToast('⚠️ تنظیمات گیت‌هاب کامل نیست. با داده‌های محلی ادامه می‌دهید.', 'error');
+      return;
+    }
 
     const ind = document.getElementById('syncIndicator');
     ind.innerText = 'در حال دریافت خودکار...';
@@ -988,10 +1057,13 @@
 
       if (!res.ok) {
         if (res.status === 404) {
+          showToast('ℹ️ فایل ابری هنوز ساخته نشده. اولین ارسال را انجام دهید.', 'info');
           ind.innerText = 'فایل ابری هنوز ساخته نشده';
           setTimeout(() => setUnsyncedState(hasUnsyncedChanges), 3000);
           return;
         }
+        if (res.status === 401) throw new Error('توکن نامعتبر است');
+        if (res.status === 403) throw new Error('محدودیت دسترسی');
         throw new Error('HTTP ' + res.status);
       }
 
@@ -1002,7 +1074,6 @@
       const remoteTs = Number(decoded.updatedAtMs) || 0;
       const localTs = getLocalDataTimestamp();
 
-      // روش B: اگر محلی جدیدتر است، هشدار بده
       if (localTs > 0 && remoteTs > 0 && localTs > remoteTs) {
         const proceed = confirm(
           `⚠️ توجه\n\n` +
@@ -1014,6 +1085,7 @@
           `آیا داده‌های ابری جایگزین شوند؟`
         );
         if (!proceed) {
+          showToast('ℹ️ با داده‌های محلی ادامه می‌دهید.', 'info');
           ind.innerText = 'با داده‌های محلی ادامه';
           setTimeout(() => setUnsyncedState(hasUnsyncedChanges), 3000);
           return;
@@ -1034,10 +1106,12 @@
       setLocalDataTimestamp(remoteTs || Date.now());
       setUnsyncedState(false);
       ind.innerText = 'وضعیت ابر: همگام';
+      showToast(`✅ دریافت موفق: ${students.length} دانش‌آموز از گیت‌هاب دریافت شد.`, 'success');
     } catch (err) {
       console.warn('Auto-pull failed:', err);
       ind.innerText = 'خطا در دریافت (ادامه محلی)';
-      setTimeout(() => setUnsyncedState(hasUnsyncedChanges), 3000);
+      showToast(`❌ دریافت از گیت‌هاب ناموفق بود: ${err.message}. با داده‌های محلی ادامه می‌دهید.`, 'error');
+      setTimeout(() => setUnsyncedState(hasUnsyncedChanges), 5000);
     }
   }
 
@@ -1050,13 +1124,9 @@
         const ft = document.getElementById('startupFooter');
         if (ft) { ft.style.opacity = '0'; setTimeout(() => { if (ft.parentNode) ft.remove(); }, 650); }
       }, 6000);
-
-      // خودکار دریافت از گیت‌هاب اگر autoSync فعال است
       if (autoSyncEnabled && ghConfig.owner && ghConfig.repo && ghConfig.token) {
-        setTimeout(() => autoPullAfterLogin(), 300);
+        setTimeout(() => autoPullAfterLogin(), 500);
       }
-
-      // بررسی پشتیبان هفتگی (بعد از چند ثانیه)
       setTimeout(() => checkAndRunWeeklyBackup(), 5000);
     } else {
       document.getElementById('loginError').innerText = 'کد ورود اشتباه است.';
@@ -1086,7 +1156,6 @@
     document.getElementById('adminPinError').innerText = '';
     document.getElementById('adminPinModal').style.display = 'flex';
   }
-
   function requestProtectedAction(actionFn, description) {
     pendingProtectedAction = { actionFn };
     pendingProtectedTab = null;
@@ -1095,7 +1164,6 @@
     document.getElementById('adminPinError').innerText = '';
     document.getElementById('adminPinModal').style.display = 'flex';
   }
-
   function verifyAdminPin() {
     const val = normalizeDigits(document.getElementById('adminPinInput').value);
     if (val === ADMIN_SECTION_PIN) {
@@ -1206,9 +1274,6 @@
     return new TextDecoder().decode(bytes);
   }
 
-  // =========================================================
-  // 📊 آمار commit و rate limit
-  // =========================================================
   function getCommitStats() {
     try {
       const s = JSON.parse(localStorage.getItem(COMMIT_STATS_KEY) || '{}');
@@ -1235,11 +1300,7 @@
       });
       if (!res.ok) return null;
       const data = await res.json();
-      return {
-        limit: data.rate.limit,
-        remaining: data.rate.remaining,
-        reset: new Date(data.rate.reset * 1000)
-      };
+      return { limit: data.rate.limit, remaining: data.rate.remaining };
     } catch { return null; }
   }
   async function renderRateLimitInfo(force = false) {
@@ -1247,33 +1308,20 @@
     const remEl = document.getElementById('statRateRemaining');
     const limEl = document.getElementById('statRateLimit');
     if (!remEl || !limEl) return;
-    if (!ghConfig.token) {
-      remEl.innerText = '—';
-      limEl.innerText = '—';
-      return;
-    }
-    if (force) {
-      remEl.innerText = '...';
-    }
+    if (!ghConfig.token) { remEl.innerText = '—'; limEl.innerText = '—'; return; }
+    if (force) remEl.innerText = '...';
     const info = await fetchRateLimitInfo();
     if (info) {
       remEl.innerText = info.remaining.toLocaleString('fa-IR');
       limEl.innerText = info.limit.toLocaleString('fa-IR');
-    } else {
-      remEl.innerText = '—';
-      limEl.innerText = '—';
-    }
+    } else { remEl.innerText = '—'; limEl.innerText = '—'; }
   }
 
-  // =========================================================
-  // 💾 پشتیبان در گیت‌هاب
-  // =========================================================
   async function createGitHubBackup(customName = null, isAuto = false) {
     if (!ghConfig.owner || !ghConfig.repo || !ghConfig.token) {
       if (!isAuto) alert('تنظیمات گیت‌هاب کامل نیست.');
       return null;
     }
-
     const now = new Date();
     const jalaliDate = getTodayJalali().replace(/\//g, '-');
     const hh = String(now.getHours()).padStart(2, '0');
@@ -1281,22 +1329,18 @@
     const ss = String(now.getSeconds()).padStart(2, '0');
     let filename = customName || `meshkat-backup-${jalaliDate}-${hh}${mm}${ss}.json`;
     if (!filename.endsWith('.json')) filename += '.json';
-
     const backupPath = `backups/${filename}`;
     const apiUrl = `https://api.github.com/repos/${encodeURIComponent(ghConfig.owner)}/${encodeURIComponent(ghConfig.repo)}/contents/${backupPath.split('/').map(encodeURIComponent).join('/')}`;
-
     const payloadObj = {
       students, accounts, termsList, cardNumber,
       backedUpAt: getTodayJalali() + ' ' + now.toLocaleTimeString('fa-IR'),
       backedUpAtMs: now.getTime(),
       type: isAuto ? 'auto-weekly' : 'manual'
     };
-
     const body = {
       message: `${isAuto ? 'Auto weekly backup' : 'Manual backup'} (${getTodayJalali()})`,
       content: utf8ToBase64(JSON.stringify(payloadObj, null, 2))
     };
-
     try {
       const res = await fetch(apiUrl, {
         method: 'PUT',
@@ -1314,15 +1358,12 @@
       localStorage.setItem(LAST_BACKUP_MS_KEY, String(Date.now()));
       updateLastBackupDisplay();
       if (!isAuto) {
-        alert(`✅ پشتیبان «${filename}» ساخته شد.`);
+        showToast(`✅ پشتیبان «${filename}» ساخته شد.`, 'success');
         await renderBackupsList();
-      } else {
-        console.log('Auto weekly backup created:', filename);
       }
       return filename;
     } catch (err) {
-      if (!isAuto) alert('خطا در ساخت پشتیبان: ' + err.message);
-      else console.warn('Auto backup failed:', err);
+      if (!isAuto) showToast('❌ خطا در ساخت پشتیبان: ' + err.message, 'error');
       return null;
     }
   }
@@ -1358,9 +1399,7 @@
     listEl.innerHTML = '<p style="padding:12px; color:var(--muted); text-align:center;">در حال بارگذاری...</p>';
     try {
       const apiUrl = `https://api.github.com/repos/${encodeURIComponent(ghConfig.owner)}/${encodeURIComponent(ghConfig.repo)}/contents/backups`;
-      const res = await fetch(apiUrl, {
-        headers: { 'Authorization': `Bearer ${ghConfig.token}`, 'Accept': 'application/vnd.github+json' }
-      });
+      const res = await fetch(apiUrl, { headers: { 'Authorization': `Bearer ${ghConfig.token}`, 'Accept': 'application/vnd.github+json' } });
       if (!res.ok) {
         if (res.status === 404) {
           listEl.innerHTML = '<p style="padding:12px; color:var(--muted); text-align:center;">هنوز پشتیبانی ساخته نشده است.</p>';
@@ -1398,9 +1437,7 @@
     const path = `backups/${filename}`;
     try {
       const apiUrl = `https://api.github.com/repos/${encodeURIComponent(ghConfig.owner)}/${encodeURIComponent(ghConfig.repo)}/contents/${path.split('/').map(encodeURIComponent).join('/')}`;
-      const res = await fetch(apiUrl, {
-        headers: { 'Authorization': `Bearer ${ghConfig.token}`, 'Accept': 'application/vnd.github+json' }
-      });
+      const res = await fetch(apiUrl, { headers: { 'Authorization': `Bearer ${ghConfig.token}`, 'Accept': 'application/vnd.github+json' } });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const fileData = await res.json();
       const decoded = JSON.parse(base64ToUtf8(fileData.content));
@@ -1410,19 +1447,15 @@
       if (Array.isArray(decoded.accounts)) accounts = decoded.accounts;
       if (Array.isArray(decoded.termsList) && decoded.termsList.length) termsList = decoded.termsList;
       if (typeof decoded.cardNumber === 'string') {
-        cardNumber = decoded.cardNumber;
-        localStorage.setItem(CARD_KEY, cardNumber);
+        cardNumber = decoded.cardNumber; localStorage.setItem(CARD_KEY, cardNumber);
       }
       saveAll(true);
-      alert(`✅ ${decoded.students.length} دانش‌آموز از پشتیبان «${filename}» بازیابی شد.`);
+      showToast(`✅ ${decoded.students.length} دانش‌آموز از پشتیبان «${filename}» بازیابی شد.`, 'success');
     } catch (err) {
-      alert('خطا در بازیابی: ' + err.message);
+      showToast('❌ خطا در بازیابی: ' + err.message, 'error');
     }
   }
 
-  // =========================================================
-  // Push / Pull
-  // =========================================================
   async function syncPushToGitHub(silent = false) {
     if (!ghConfig.owner || !ghConfig.repo || !ghConfig.token) {
       if (!silent) alert('مشخصات مخزن و توکن کامل نیست.');
@@ -1455,9 +1488,10 @@
       incrementDailyCommitCount();
       renderDailyCommitDisplay();
       setUnsyncedState(false);
+      setSyncSuccess();
       if (!silent) alert('اطلاعات به گیت‌هاب ارسال شد.');
     } catch (err) {
-      ind.innerText = 'خطا در ارسال';
+      setSyncError();
       if (!silent) alert('خطا: ' + err.message);
       throw err;
     }
@@ -1489,8 +1523,8 @@
         const ci = document.getElementById('cardNumberInput'); if (ci) ci.value = cardNumber;
       }
       saveAll(false); setLocalDataTimestamp(remoteTs || Date.now()); setUnsyncedState(false);
-      if (!silent) alert('اطلاعات از گیت‌هاب دریافت شد.');
-    } catch (err) { ind.innerText = 'خطا'; if (!silent) alert('خطا: ' + err.message); }
+      if (!silent) showToast(`✅ دریافت موفق: ${students.length} دانش‌آموز.`, 'success');
+    } catch (err) { ind.innerText = 'خطا'; if (!silent) showToast('❌ خطا: ' + err.message, 'error'); }
   }
 
   function toggleAccountField(m, w) {
@@ -1630,7 +1664,7 @@
     document.getElementById('existingSelectedInfo').classList.add('hidden');
     document.getElementById('existingStudentsListBox').innerHTML = '';
     document.getElementById('existingStudentsListBox').style.display = 'none';
-    alert(`اطلاعات به «${st.name}» اضافه شد.`);
+    showToast(`✅ اطلاعات به «${st.name}» اضافه شد.`, 'success');
   }
 
   function saveStudent() {
@@ -1671,7 +1705,7 @@
     document.getElementById('installmentsContainer').innerHTML = '';
     addInstallmentField();
     saveAll();
-    alert('دانش‌آموز ثبت شد.');
+    showToast('✅ دانش‌آموز ثبت شد.', 'success');
   }
 
   function openEditStudentModal(id) {
@@ -1722,7 +1756,7 @@
     st.notes = document.getElementById('editStNotes').value;
     touchStudent(st); saveAll();
     closeModal('editStudentModal');
-    alert('تغییرات ذخیره شد.');
+    showToast('✅ تغییرات ذخیره شد.', 'success');
   }
 
   function openPayModal(id, editIdx = -1) {
@@ -1884,9 +1918,6 @@
     if (confirm(preview)) window.location.href = smsUrl;
   }
 
-  // =========================================================
-  // پیامک گروهی
-  // =========================================================
   function requestGroupSms() {
     requestProtectedAction(openGroupSmsModal, 'برای ارسال پیامک گروهی، کد امنیتی را وارد کنید:');
   }
@@ -1942,9 +1973,6 @@
     }
   }
 
-  // =========================================================
-  // پروفایل
-  // =========================================================
   function openProfileModal(id) {
     const st = students.find(s => s.id === id);
     if (!st) return;
@@ -1954,7 +1982,6 @@
     const totalOwed = getTotalOwed(st);
     const feeDisplay = isFeeUnknown(st) ? '<span class="badge badge-unknown">نامشخص</span>' : formatMoney(getFeeNumber(st));
     const instStatuses = getInstallmentStatuses(st);
-
     const instHtml = instStatuses.length
       ? `<table style="width:100%; border-collapse:collapse; font-size:12.5px;">
           <thead><tr style="background:#f1f5f9;">
@@ -1980,7 +2007,6 @@
           </tbody>
         </table>`
       : '<p style="color:var(--muted); font-size:13px; margin:0;">قسطی ثبت نشده است.</p>';
-
     const sortedPayments = (st.payments || []).slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
     const payHtml = sortedPayments.length
       ? `<table style="width:100%; border-collapse:collapse; font-size:12.5px;">
@@ -2002,15 +2028,12 @@
           </tbody>
         </table>`
       : '<p style="color:var(--muted); font-size:13px; margin:0;">واریزی ثبت نشده است.</p>';
-
     const notesHtml = st.notes
       ? `<div class="profile-section"><h4>📝 توضیحات</h4><div style="font-size:13px; white-space:pre-wrap;">${escapeHtml(st.notes)}</div></div>`
       : '';
-
     let statusBadge = '<span class="badge badge-paid">تسویه</span>';
     if (debt > 0) statusBadge = `<span class="badge badge-debt">بدهکار: ${formatMoney(debt)}</span>`;
     if (debt < 0) statusBadge = `<span class="badge badge-credit">بستانکار: ${formatMoney(Math.abs(debt))}</span>`;
-
     document.getElementById('profileTitle').innerText = 'پروفایل: ' + st.name;
     document.getElementById('profileContent').innerHTML = `
       <div class="profile-section">
@@ -2049,9 +2072,6 @@
     document.getElementById('profileModal').style.display = 'flex';
   }
 
-  // =========================================================
-  // حذف
-  // =========================================================
   function renderDeleteStudentsList() {
     const listBox = document.getElementById('deleteStudentsList');
     if (!listBox) return;
@@ -2094,7 +2114,7 @@
         students = students.filter(s => s.id !== id);
         saveAll();
         renderDeleteStudentsList();
-        alert('دانش‌آموز حذف شد.');
+        showToast('✅ دانش‌آموز حذف شد.', 'success');
       }
     }, `حذف دانش‌آموز «${st.name}» — کد امنیتی را وارد کنید:`);
   }
@@ -2108,13 +2128,10 @@
       students = students.filter(s => !ids.includes(s.id));
       saveAll();
       renderDeleteStudentsList();
-      alert(`${ids.length} دانش‌آموز حذف شدند.`);
+      showToast(`✅ ${ids.length} دانش‌آموز حذف شدند.`, 'success');
     }, `حذف ${ids.length} دانش‌آموز — کد امنیتی را وارد کنید:`);
   }
 
-  // =========================================================
-  // دفتر
-  // =========================================================
   function openLedgerModal(id) {
     activeLedgerStudentId = id;
     const st = students.find(s => s.id === id);
@@ -2217,7 +2234,7 @@
     document.getElementById('targetTermFee').value = '';
     document.getElementById('targetDueDate').value = '';
     saveAll();
-    alert(`${count} دانش‌آموز منتقل شد.`);
+    showToast(`${count} دانش‌آموز منتقل شد.`, 'success');
   }
 
   function deleteStudent(id) {
@@ -2227,9 +2244,6 @@
     }
   }
 
-  // =========================================================
-  // اکسل
-  // =========================================================
   function downloadXLSXFile(filename, sheetName, aoaData) {
     if (typeof XLSX === 'undefined') return alert('کتابخانه اکسل بارگذاری نشده.');
     const ws = XLSX.utils.aoa_to_sheet(aoaData);
@@ -2307,10 +2321,10 @@
         e.target.value = '';
         saveAll();
         let msg = `✅ ${added} دانش‌آموز اضافه شد.`;
-        if (unknownFee > 0) msg += `\n\nℹ️ ${unknownFee} دانش‌آموز شهریه «نامشخص» ثبت شدند.`;
-        if (skipped > 0) msg += `\n⚠️ ${skipped} سطر بدون نام رد شد.`;
-        alert(msg);
-      } catch (err) { alert('خطا: ' + err.message); }
+        if (unknownFee > 0) msg += ` (${unknownFee} شهریه «نامشخص»)`;
+        if (skipped > 0) msg += ` — ${skipped} سطر بدون نام رد شد.`;
+        showToast(msg, 'success');
+      } catch (err) { showToast('❌ خطا: ' + err.message, 'error'); }
     };
     reader.readAsArrayBuffer(file);
   }
@@ -2388,8 +2402,8 @@
           if (parsed.updatedAtMs) setLocalDataTimestamp(Number(parsed.updatedAtMs));
         }
         saveAll();
-        alert('بازیابی شد.');
-      } catch { alert('فایل معتبر نیست.'); }
+        showToast('✅ بازیابی شد.', 'success');
+      } catch { showToast('❌ فایل معتبر نیست.', 'error'); }
     };
     reader.readAsText(file);
   }
@@ -2399,9 +2413,6 @@
     return [...st.installments].map(i => normalizeDigits(i.dueDate) || '9999/99/99').sort()[0];
   }
 
-  // =========================================================
-  // Render
-  // =========================================================
   function renderOverview() {
     let totalAll = 0, paidAll = 0, debtAll = 0, debtorsCount = 0;
     const termMap = {};
@@ -2458,6 +2469,7 @@
     let dl = students.map(st => ({ ...st, paid: getTotalPaid(st), balance: getDebt(st), prevBal: getPrevBalance(st), earliestDue: getEarliestDueDate(st) }))
       .filter(st => st.balance > 0 && (st.name.includes(sd) || (st.phone || '').includes(sd)));
     dl.sort((a, b) => {
+      if (sm === 'latest') return (b.updatedAt || 0) - (a.updatedAt || 0);
       if (sm === 'debt_desc') return b.balance - a.balance;
       if (sm === 'debt_asc') return a.balance - b.balance;
       if (sm === 'due_asc') return a.earliestDue.localeCompare(b.earliestDue);
@@ -2496,7 +2508,9 @@
 
     let al = students.map(st => ({ ...st, paid: getTotalPaid(st), balance: getDebt(st), prevBal: getPrevBalance(st), earliestDue: getEarliestDueDate(st) }))
       .filter(st => (tf === 'all' || st.term === tf) && (st.name.includes(sa) || (st.phone || '').includes(sa)));
-    if (sam !== 'default') {
+    if (sam === 'latest') {
+      al.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    } else if (sam !== 'default') {
       al.sort((a, b) => {
         if (sam === 'debt_desc') return b.balance - a.balance;
         if (sam === 'debt_asc') return a.balance - b.balance;
@@ -2517,9 +2531,10 @@
           const dueDisplay = st.earliestDue !== '9999/99/99' ? st.earliestDue : '-';
           const totalDisplay = buildTotalDisplay(st, st.prevBal);
           const fL = st.fatherName ? `<br><small style="color:var(--muted);">پدر: ${escapeHtml(st.fatherName)}</small>` : '';
-          return `<tr>
+          const isNewest = sam === 'latest' && i === 0;
+          return `<tr${isNewest ? ' style="background:#fff7ed;"' : ''}>
             <td class="row-num">${i + 1}</td>
-            <td><strong>${escapeHtml(st.name)}</strong>${fL}</td>
+            <td><strong>${escapeHtml(st.name)}</strong>${isNewest ? ' <span class="badge badge-new" style="font-size:9px;">🆕</span>' : ''}${fL}</td>
             <td>${escapeHtml(st.fieldOfStudy) || '-'}</td>
             <td>${escapeHtml(st.phone) || '-'}</td>
             <td>${escapeHtml(st.term)}</td>
@@ -2543,9 +2558,7 @@
     modal.addEventListener('click', function(e) { if (e.target === this) this.style.display = 'none'; });
   });
 
-  // =========================================================
   // Init
-  // =========================================================
   document.getElementById('todayJalaliBar').innerText = 'تاریخ شمسی امروز: ' + getTodayJalaliDisplay() + ' (' + getTodayJalali() + ')';
   document.getElementById('ghOwnerInput').value = ghConfig.owner || '';
   document.getElementById('ghRepoInput').value = ghConfig.repo || '';
@@ -2553,15 +2566,17 @@
   document.getElementById('ghTokenInput').value = ghConfig.token || '';
   document.getElementById('cardNumberInput').value = cardNumber || '';
   setUnsyncedState(false);
-
-  // Auto-sync toggle state
   updateHeaderButtons();
   const autoToggle = document.getElementById('autoSyncToggle');
   if (autoToggle) autoToggle.checked = autoSyncEnabled;
-
-  // Display initial stats
   renderDailyCommitDisplay();
   updateLastBackupDisplay();
+
+  // اطمینان از حالت پیش‌فرض «افزودن به موجود»
+  document.getElementById('mode-tab-new').classList.remove('active');
+  document.getElementById('mode-tab-existing').classList.add('active');
+  document.getElementById('addNewSection').classList.add('hidden');
+  document.getElementById('addExistingSection').classList.remove('hidden');
 
   addInstallmentField();
   addExistingInstallmentField();
