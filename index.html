@@ -244,6 +244,12 @@
     }
     .profile-finance span { display: block; font-size: 11.5px; color: var(--muted); margin-bottom: 4px; }
     .profile-finance strong { font-size: 15px; }
+    .stat-box {
+      background: #fff; border: 1px solid #e2e8f0; border-radius: 10px;
+      padding: 12px; text-align: center;
+    }
+    .stat-box .label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .stat-box .value { font-size: 20px; font-weight: 800; color: var(--primary-dark); }
     @media print {
       body * { visibility: hidden; }
       #receiptPrintArea, #receiptPrintArea * { visibility: visible; }
@@ -266,19 +272,6 @@
     </div>
     <button class="btn-primary" style="width:100%; padding:12px; font-size:15px;" onclick="verifyLoginPin()">ورود به سامانه</button>
     <div id="loginError" style="color:var(--danger); font-size:13px; margin-top:10px; font-weight:700;"></div>
-  </div>
-</div>
-
-<div id="startupSyncModal" class="modal-backdrop">
-  <div class="modal-box" style="max-width:440px; text-align:center;">
-    <h3 style="margin-top:0; color:var(--primary-dark);">همگام‌سازی اطلاعات با ابر پشتیبان (گیت‌هاب)</h3>
-    <p style="font-size:14px; line-height:1.8; color:#334155;">
-      پیشنهاد می‌شود پیش از شروع ثبت یا ویرایش اطلاعات، آخرین نسخه داده‌ها را از مخزن پشتیبان گیت‌هاب دریافت کنید.
-    </p>
-    <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:16px;">
-      <button class="btn-success" onclick="handleStartupSync()">دریافت اطلاعات از گیت‌هاب</button>
-      <button class="btn-dark" onclick="closeModal('startupSyncModal')">ادامه با داده‌های فعلی</button>
-    </div>
   </div>
 </div>
 
@@ -321,7 +314,7 @@
       <button class="btn-danger" onclick="closeModal('groupSmsModal')">بستن</button>
     </div>
     <p style="font-size:11.5px; color:var(--muted); margin-top:10px; line-height:1.6;">
-      ⚠️ این روش از اپلیکیشن پیامک گوشی شما استفاده می‌کند. در برخی نسخه‌های iOS فقط اولین شماره دریافت می‌کند. برای ارسال انبوه حرفه‌ای از پنل پیامکی استفاده کنید.
+      ⚠️ این روش از اپلیکیشن پیامک گوشی شما استفاده می‌کند. در برخی نسخه‌های iOS فقط اولین شماره دریافت می‌کند.
     </p>
   </div>
 </div>
@@ -347,8 +340,8 @@
     </div>
     <div class="header-actions">
       <span id="syncIndicator" class="sync-badge">وضعیت ابر: آماده</span>
-      <button class="btn-light btn-sm" onclick="syncPushToGitHub(false)">ارسال داده به گیت‌هاب</button>
-      <button class="btn-warning btn-sm" onclick="syncPullFromGitHub(false)">دریافت از گیت‌هاب</button>
+      <button id="headerPushBtn" class="btn-light btn-sm" onclick="syncPushToGitHub(false)">ارسال داده به گیت‌هاب</button>
+      <button id="headerPullBtn" class="btn-warning btn-sm" onclick="syncPullFromGitHub(false)">دریافت از گیت‌هاب</button>
     </div>
   </div>
 </header>
@@ -541,7 +534,7 @@
       <code style="background:#fff; padding:2px 6px; border-radius:4px; margin:2px;">مانده از ترم قبل</code>
       <code style="background:#fff; padding:2px 6px; border-radius:4px; margin:2px;">تاریخ سررسید</code>
       <br/>
-      <span style="color:#1e40af;">✅ شهریه خالی = «نامشخص» (نه ۰ تومان)</span>
+      <span style="color:#1e40af;">✅ شهریه خالی = «نامشخص»</span>
     </div>
     <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
       <input type="file" id="importStudentsExcelInput" accept=".xlsx,.xls,.csv" onchange="importStudentsFromExcel(event)" style="max-width:340px;" />
@@ -550,7 +543,7 @@
 
     <hr style="border:none; border-top:1px solid var(--border); margin:18px 0;" />
 
-    <div class="section-title">۳. همگام‌سازی با گیت‌هاب</div>
+    <div class="section-title">۳. همگام‌سازی ابری با مخزن گیت‌هاب (GitHub)</div>
     <div class="form-grid" style="margin-bottom: 10px;">
       <div><label>نام کاربری</label><input type="text" id="ghOwnerInput" placeholder="shahabmoradi" /></div>
       <div><label>نام مخزن</label><input type="text" id="ghRepoInput" placeholder="meshkat-data" /></div>
@@ -563,9 +556,24 @@
       <button class="btn-warning btn-sm" onclick="syncPullFromGitHub(false)">دریافت از گیت‌هاب</button>
     </div>
 
+    <div style="margin-top:14px; padding:14px; background:#eff6ff; border:2px solid #bfdbfe; border-radius:12px;">
+      <label style="display:flex; align-items:flex-start; gap:10px; cursor:pointer; margin:0;">
+        <input type="checkbox" id="autoSyncToggle" style="width:22px; height:22px; margin-top:2px;" onchange="toggleAutoSync(this.checked)" />
+        <div>
+          <strong style="color:var(--primary-dark);">🔁 ارسال و دریافت خودکار فعال</strong>
+          <div style="font-size:12.5px; color:#475569; margin-top:4px; line-height:1.7;">
+            ✓ با فعال بودن: هر ۱۰ ثانیه پس از آخرین تغییر، به‌طور خودکار به گیت‌هاب ارسال می‌شود.<br>
+            ✓ بعد از ورود به برنامه، به‌طور خودکار از گیت‌هاب دریافت می‌شود.<br>
+            ✓ دکمه‌های دستی از هدر حذف می‌شوند (اما در همین بخش در دسترس هستند).<br>
+            ✓ با غیرفعال شدن، دکمه‌های دستی به هدر برمی‌گردند.
+          </div>
+        </div>
+      </label>
+    </div>
+
     <hr style="border:none; border-top:1px solid var(--border); margin:18px 0;" />
 
-    <div class="section-title">۴. خروجی و پشتیبان</div>
+    <div class="section-title">۴. خروجی و پشتیبان محلی</div>
     <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
       <button class="btn-success btn-sm" onclick="exportDebtorsXLSX()">اکسل بدهکاران</button>
       <button class="btn-success btn-sm" onclick="exportAllXLSX()">اکسل کل دفتر</button>
@@ -638,6 +646,48 @@
       <span id="deleteSelectedCount" style="padding:7px 12px; background:#fef2f2; border-radius:8px; font-size:12.5px; font-weight:700; color:#b91c1c;">۰ انتخاب</span>
     </div>
     <div id="deleteStudentsList" class="student-search-list" style="max-height:340px;"></div>
+
+    <hr style="border:none; border-top:1px solid var(--border); margin:18px 0;" />
+
+    <div class="section-title">۱۰. 📊 آمار و محدودیت ارسال</div>
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:12px; margin-bottom:12px;">
+      <div class="stat-box">
+        <div class="label">کامیت‌های ارسال‌شده امروز</div>
+        <div class="value" id="statDailyCommits">۰</div>
+      </div>
+      <div class="stat-box">
+        <div class="label">درخواست‌های باقیمانده (ساعت جاری)</div>
+        <div class="value" id="statRateRemaining">—</div>
+      </div>
+      <div class="stat-box">
+        <div class="label">سقف درخواست در ساعت</div>
+        <div class="value" id="statRateLimit">—</div>
+      </div>
+    </div>
+    <button class="btn-primary btn-sm" onclick="renderRateLimitInfo(true)">🔄 بروزرسانی آمار</button>
+    <p style="font-size:12px; color:var(--muted); margin-top:8px; line-height:1.7;">
+      ℹ️ GitHub برای هر توکن معتبر، ۵۰۰۰ درخواست در ساعت مجاز می‌کند. هر push حدود ۲ درخواست و هر pull ۱ درخواست مصرف می‌کند.
+    </p>
+
+    <hr style="border:none; border-top:1px solid var(--border); margin:18px 0;" />
+
+    <div class="section-title">۱۱. 💾 پشتیبان در گیت‌هاب (فایل جدید)</div>
+    <p style="font-size:13px; color:#475569; margin-top:0;">
+      پشتیبان در پوشه <code style="background:#f1f5f9; padding:2px 6px; border-radius:4px;">backups/</code> با نام دارای تاریخ و ساعت شمسی ساخته می‌شود. فایل اصلی بدون تغییر می‌ماند.
+    </p>
+    <div style="background:#f0fdf4; border:1px solid #86efac; border-radius:10px; padding:10px; margin-bottom:12px; font-size:12.5px;">
+      📅 <strong>پشتیبان‌گیری خودکار هفتگی:</strong> هر ۷ روز یک‌بار به‌طور خودکار اجرا می‌شود.<br/>
+      <span style="color:var(--muted);">آخرین پشتیبان:</span>
+      <strong id="lastBackupDate">—</strong>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+      <input type="text" id="backupCustomName" placeholder="نام دلخواه (اختیاری)" style="max-width:280px;" />
+      <button class="btn-success btn-sm" onclick="createGitHubBackup(document.getElementById('backupCustomName').value.trim() || null, false)">📦 ایجاد پشتیبان جدید</button>
+      <button class="btn-primary btn-sm" onclick="renderBackupsList()">🔄 بروزرسانی لیست</button>
+    </div>
+    <div id="backupsList" class="student-search-list" style="max-height:340px;">
+      <p style="padding:12px; color:var(--muted); text-align:center;">برای مشاهده، روی «بروزرسانی لیست» کلیک کنید.</p>
+    </div>
   </div>
 </div>
 
@@ -715,6 +765,9 @@
   const ADMIN_SECTION_PIN = '1994';
   const CARD_KEY = 'meshkat_card_number_v1';
   const LOCAL_TS_KEY = 'meshkat_local_updated_at';
+  const AUTO_SYNC_KEY = 'meshkat_auto_sync_enabled';
+  const COMMIT_STATS_KEY = 'meshkat_commit_stats_v1';
+  const LAST_BACKUP_MS_KEY = 'meshkat_last_backup_ms';
 
   let students = JSON.parse(localStorage.getItem(DB_KEY) || '[]');
   let accounts = JSON.parse(localStorage.getItem(ACC_KEY) || '["حساب جاری آموزشگاه مشکات","کارت‌خوان دفتر مشکات"]');
@@ -722,6 +775,11 @@
   let ghConfig = JSON.parse(localStorage.getItem(GH_KEY) || '{"owner":"","repo":"","path":"meshkat-data.json","token":""}');
   let loginPin = localStorage.getItem(LOGIN_PIN_KEY) || '1995';
   let cardNumber = localStorage.getItem(CARD_KEY) || '';
+
+  let autoSyncEnabled = localStorage.getItem(AUTO_SYNC_KEY) !== '0';
+  let autoPushTimer = null;
+  let autoPushInProgress = false;
+  let autoPushFailCount = 0;
 
   let hasUnsyncedChanges = false;
   let pendingProtectedTab = null;
@@ -804,6 +862,7 @@
     localStorage.setItem(DB_KEY, JSON.stringify(students));
     setLocalDataTimestamp(Date.now());
     setUnsyncedState(true);
+    scheduleAutoPush();
   }
   function quickEditNote(id) {
     const st = students.find(s => s.id === id);
@@ -863,16 +922,142 @@
     }
   }
 
+  // =========================================================
+  // 🔁 خودکارسازی ارسال و دریافت
+  // =========================================================
+  function updateHeaderButtons() {
+    const show = !autoSyncEnabled;
+    const pushBtn = document.getElementById('headerPushBtn');
+    const pullBtn = document.getElementById('headerPullBtn');
+    if (pushBtn) pushBtn.style.display = show ? 'inline-block' : 'none';
+    if (pullBtn) pullBtn.style.display = show ? 'inline-block' : 'none';
+  }
+
+  function toggleAutoSync(checked) {
+    autoSyncEnabled = checked;
+    localStorage.setItem(AUTO_SYNC_KEY, checked ? '1' : '0');
+    updateHeaderButtons();
+    if (checked) {
+      if (hasUnsyncedChanges) scheduleAutoPush();
+    } else {
+      clearTimeout(autoPushTimer);
+    }
+  }
+
+  function scheduleAutoPush() {
+    if (!autoSyncEnabled) return;
+    if (!ghConfig.owner || !ghConfig.repo || !ghConfig.token) return;
+    clearTimeout(autoPushTimer);
+    autoPushTimer = setTimeout(executeAutoPush, 10000);
+  }
+
+  async function executeAutoPush() {
+    if (autoPushInProgress) return;
+    if (!hasUnsyncedChanges) return;
+    if (!ghConfig.owner || !ghConfig.repo || !ghConfig.token) return;
+
+    autoPushInProgress = true;
+    try {
+      await syncPushToGitHub(true);
+      autoPushFailCount = 0;
+    } catch (err) {
+      autoPushFailCount++;
+      console.warn('Auto-push failed:', err);
+    } finally {
+      autoPushInProgress = false;
+    }
+
+    if (hasUnsyncedChanges) {
+      const delay = autoPushFailCount > 3 ? 60000 : 10000;
+      clearTimeout(autoPushTimer);
+      autoPushTimer = setTimeout(executeAutoPush, delay);
+    }
+  }
+
+  async function autoPullAfterLogin() {
+    if (!ghConfig.owner || !ghConfig.repo || !ghConfig.token) return;
+
+    const ind = document.getElementById('syncIndicator');
+    ind.innerText = 'در حال دریافت خودکار...';
+
+    try {
+      const apiUrl = `https://api.github.com/repos/${encodeURIComponent(ghConfig.owner)}/${encodeURIComponent(ghConfig.repo)}/contents/${encodeURIComponent(ghConfig.path)}`;
+      const res = await fetch(apiUrl, {
+        headers: { 'Authorization': `Bearer ${ghConfig.token}`, 'Accept': 'application/vnd.github+json' }
+      });
+
+      if (!res.ok) {
+        if (res.status === 404) {
+          ind.innerText = 'فایل ابری هنوز ساخته نشده';
+          setTimeout(() => setUnsyncedState(hasUnsyncedChanges), 3000);
+          return;
+        }
+        throw new Error('HTTP ' + res.status);
+      }
+
+      const fileData = await res.json();
+      const decoded = JSON.parse(base64ToUtf8(fileData.content));
+      if (!decoded || !Array.isArray(decoded.students)) throw new Error('ساختار فایل معتبر نیست.');
+
+      const remoteTs = Number(decoded.updatedAtMs) || 0;
+      const localTs = getLocalDataTimestamp();
+
+      // روش B: اگر محلی جدیدتر است، هشدار بده
+      if (localTs > 0 && remoteTs > 0 && localTs > remoteTs) {
+        const proceed = confirm(
+          `⚠️ توجه\n\n` +
+          `داده‌های محلی شما جدیدتر از داده‌های ابری است.\n\n` +
+          `آخرین تغییر محلی: ${new Date(localTs).toLocaleString('fa-IR')}\n` +
+          `آخرین تغییر در گیت‌هاب: ${new Date(remoteTs).toLocaleString('fa-IR')}\n\n` +
+          `اگر «تأیید» کنید، داده‌های ابری جایگزین محلی می‌شوند.\n` +
+          `اگر «لغو» کنید، با داده‌های محلی ادامه می‌دهید.\n\n` +
+          `آیا داده‌های ابری جایگزین شوند؟`
+        );
+        if (!proceed) {
+          ind.innerText = 'با داده‌های محلی ادامه';
+          setTimeout(() => setUnsyncedState(hasUnsyncedChanges), 3000);
+          return;
+        }
+      }
+
+      students = decoded.students;
+      if (Array.isArray(decoded.accounts)) accounts = decoded.accounts;
+      if (Array.isArray(decoded.termsList) && decoded.termsList.length) termsList = decoded.termsList;
+      if (typeof decoded.cardNumber === 'string') {
+        cardNumber = decoded.cardNumber;
+        localStorage.setItem(CARD_KEY, cardNumber);
+        const ci = document.getElementById('cardNumberInput');
+        if (ci) ci.value = cardNumber;
+      }
+
+      saveAll(false);
+      setLocalDataTimestamp(remoteTs || Date.now());
+      setUnsyncedState(false);
+      ind.innerText = 'وضعیت ابر: همگام';
+    } catch (err) {
+      console.warn('Auto-pull failed:', err);
+      ind.innerText = 'خطا در دریافت (ادامه محلی)';
+      setTimeout(() => setUnsyncedState(hasUnsyncedChanges), 3000);
+    }
+  }
+
   function verifyLoginPin() {
     const entered = normalizeDigits(document.getElementById('loginPinInput').value);
     if (entered === normalizeDigits(loginPin)) {
       document.getElementById('lockScreen').classList.add('hidden');
       document.getElementById('loginError').innerText = '';
-      document.getElementById('startupSyncModal').style.display = 'flex';
       setTimeout(() => {
         const ft = document.getElementById('startupFooter');
         if (ft) { ft.style.opacity = '0'; setTimeout(() => { if (ft.parentNode) ft.remove(); }, 650); }
       }, 6000);
+
+      // خودکار دریافت از گیت‌هاب اگر autoSync فعال است
+      if (autoSyncEnabled && ghConfig.owner && ghConfig.repo && ghConfig.token) {
+        setTimeout(() => autoPullAfterLogin(), 300);
+      }
+
+      // بررسی پشتیبان هفتگی (بعد از چند ثانیه)
+      setTimeout(() => checkAndRunWeeklyBackup(), 5000);
     } else {
       document.getElementById('loginError').innerText = 'کد ورود اشتباه است.';
     }
@@ -891,12 +1076,6 @@
     document.getElementById('newPinFirstInput').value = '';
     document.getElementById('newPinRepeatInput').value = '';
     alert('کد ورود تغییر یافت.');
-  }
-
-  async function handleStartupSync() {
-    closeModal('startupSyncModal');
-    if (ghConfig.owner && ghConfig.repo && ghConfig.token) await syncPullFromGitHub(false);
-    else alert('تنظیمات گیت‌هاب هنوز وارد نشده است. با کد مخصوص وارد تب «تنظیمات» شوید.');
   }
 
   function requestProtectedTab(tabId, btn) {
@@ -956,7 +1135,10 @@
     localStorage.setItem(ACC_KEY, JSON.stringify(accounts));
     localStorage.setItem(TERMS_KEY, JSON.stringify(termsList));
     setLocalDataTimestamp(Date.now());
-    if (markUnsynced) setUnsyncedState(true);
+    if (markUnsynced) {
+      setUnsyncedState(true);
+      scheduleAutoPush();
+    }
     renderTermsUI();
     renderAccountsSelects();
     render();
@@ -1024,12 +1206,230 @@
     return new TextDecoder().decode(bytes);
   }
 
+  // =========================================================
+  // 📊 آمار commit و rate limit
+  // =========================================================
+  function getCommitStats() {
+    try {
+      const s = JSON.parse(localStorage.getItem(COMMIT_STATS_KEY) || '{}');
+      const today = getTodayJalali();
+      if (s.date !== today) return { date: today, count: 0 };
+      return s;
+    } catch { return { date: getTodayJalali(), count: 0 }; }
+  }
+  function incrementDailyCommitCount() {
+    const s = getCommitStats();
+    s.count++; s.date = getTodayJalali();
+    localStorage.setItem(COMMIT_STATS_KEY, JSON.stringify(s));
+  }
+  function renderDailyCommitDisplay() {
+    const s = getCommitStats();
+    const el = document.getElementById('statDailyCommits');
+    if (el) el.innerText = s.count.toLocaleString('fa-IR');
+  }
+  async function fetchRateLimitInfo() {
+    if (!ghConfig.token) return null;
+    try {
+      const res = await fetch('https://api.github.com/rate_limit', {
+        headers: { 'Authorization': `Bearer ${ghConfig.token}`, 'Accept': 'application/vnd.github+json' }
+      });
+      if (!res.ok) return null;
+      const data = await res.json();
+      return {
+        limit: data.rate.limit,
+        remaining: data.rate.remaining,
+        reset: new Date(data.rate.reset * 1000)
+      };
+    } catch { return null; }
+  }
+  async function renderRateLimitInfo(force = false) {
+    renderDailyCommitDisplay();
+    const remEl = document.getElementById('statRateRemaining');
+    const limEl = document.getElementById('statRateLimit');
+    if (!remEl || !limEl) return;
+    if (!ghConfig.token) {
+      remEl.innerText = '—';
+      limEl.innerText = '—';
+      return;
+    }
+    if (force) {
+      remEl.innerText = '...';
+    }
+    const info = await fetchRateLimitInfo();
+    if (info) {
+      remEl.innerText = info.remaining.toLocaleString('fa-IR');
+      limEl.innerText = info.limit.toLocaleString('fa-IR');
+    } else {
+      remEl.innerText = '—';
+      limEl.innerText = '—';
+    }
+  }
+
+  // =========================================================
+  // 💾 پشتیبان در گیت‌هاب
+  // =========================================================
+  async function createGitHubBackup(customName = null, isAuto = false) {
+    if (!ghConfig.owner || !ghConfig.repo || !ghConfig.token) {
+      if (!isAuto) alert('تنظیمات گیت‌هاب کامل نیست.');
+      return null;
+    }
+
+    const now = new Date();
+    const jalaliDate = getTodayJalali().replace(/\//g, '-');
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    const ss = String(now.getSeconds()).padStart(2, '0');
+    let filename = customName || `meshkat-backup-${jalaliDate}-${hh}${mm}${ss}.json`;
+    if (!filename.endsWith('.json')) filename += '.json';
+
+    const backupPath = `backups/${filename}`;
+    const apiUrl = `https://api.github.com/repos/${encodeURIComponent(ghConfig.owner)}/${encodeURIComponent(ghConfig.repo)}/contents/${backupPath.split('/').map(encodeURIComponent).join('/')}`;
+
+    const payloadObj = {
+      students, accounts, termsList, cardNumber,
+      backedUpAt: getTodayJalali() + ' ' + now.toLocaleTimeString('fa-IR'),
+      backedUpAtMs: now.getTime(),
+      type: isAuto ? 'auto-weekly' : 'manual'
+    };
+
+    const body = {
+      message: `${isAuto ? 'Auto weekly backup' : 'Manual backup'} (${getTodayJalali()})`,
+      content: utf8ToBase64(JSON.stringify(payloadObj, null, 2))
+    };
+
+    try {
+      const res = await fetch(apiUrl, {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${ghConfig.token}`,
+          'Accept': 'application/vnd.github+json',
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(body)
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || `HTTP ${res.status}`);
+      }
+      localStorage.setItem(LAST_BACKUP_MS_KEY, String(Date.now()));
+      updateLastBackupDisplay();
+      if (!isAuto) {
+        alert(`✅ پشتیبان «${filename}» ساخته شد.`);
+        await renderBackupsList();
+      } else {
+        console.log('Auto weekly backup created:', filename);
+      }
+      return filename;
+    } catch (err) {
+      if (!isAuto) alert('خطا در ساخت پشتیبان: ' + err.message);
+      else console.warn('Auto backup failed:', err);
+      return null;
+    }
+  }
+
+  function updateLastBackupDisplay() {
+    const el = document.getElementById('lastBackupDate');
+    if (!el) return;
+    const ms = Number(localStorage.getItem(LAST_BACKUP_MS_KEY) || 0);
+    if (!ms) { el.innerText = '—'; return; }
+    const d = new Date(ms);
+    const diffDays = Math.floor((Date.now() - ms) / (1000 * 60 * 60 * 24));
+    const diffStr = diffDays === 0 ? 'امروز' : diffDays === 1 ? 'دیروز' : `${diffDays} روز پیش`;
+    el.innerText = d.toLocaleString('fa-IR') + ` (${diffStr})`;
+  }
+
+  async function checkAndRunWeeklyBackup() {
+    if (!ghConfig.owner || !ghConfig.repo || !ghConfig.token) return;
+    const lastMs = Number(localStorage.getItem(LAST_BACKUP_MS_KEY) || 0);
+    const nowMs = Date.now();
+    const weekMs = 7 * 24 * 60 * 60 * 1000;
+    if (nowMs - lastMs >= weekMs) {
+      await createGitHubBackup(null, true);
+    }
+  }
+
+  async function renderBackupsList() {
+    const listEl = document.getElementById('backupsList');
+    if (!listEl) return;
+    if (!ghConfig.owner || !ghConfig.repo || !ghConfig.token) {
+      listEl.innerHTML = '<p style="padding:12px; color:var(--muted); text-align:center;">تنظیمات گیت‌هاب کامل نیست.</p>';
+      return;
+    }
+    listEl.innerHTML = '<p style="padding:12px; color:var(--muted); text-align:center;">در حال بارگذاری...</p>';
+    try {
+      const apiUrl = `https://api.github.com/repos/${encodeURIComponent(ghConfig.owner)}/${encodeURIComponent(ghConfig.repo)}/contents/backups`;
+      const res = await fetch(apiUrl, {
+        headers: { 'Authorization': `Bearer ${ghConfig.token}`, 'Accept': 'application/vnd.github+json' }
+      });
+      if (!res.ok) {
+        if (res.status === 404) {
+          listEl.innerHTML = '<p style="padding:12px; color:var(--muted); text-align:center;">هنوز پشتیبانی ساخته نشده است.</p>';
+        } else {
+          listEl.innerHTML = '<p style="padding:12px; color:var(--danger); text-align:center;">خطا در دریافت لیست.</p>';
+        }
+        return;
+      }
+      const files = await res.json();
+      if (!Array.isArray(files) || files.length === 0) {
+        listEl.innerHTML = '<p style="padding:12px; color:var(--muted); text-align:center;">هنوز پشتیبانی ساخته نشده است.</p>';
+        return;
+      }
+      files.sort((a, b) => b.name.localeCompare(a.name));
+      listEl.innerHTML = files.map(f => {
+        const sizeKB = (f.size / 1024).toFixed(1);
+        const match = f.name.match(/meshkat-backup-(\d{4}-\d{2}-\d{2})-(\d{2})(\d{2})(\d{2})/);
+        const dateStr = match ? `${match[1]} — ${match[2]}:${match[3]}` : f.name;
+        return `<div class="check-item" style="justify-content:space-between;">
+          <span class="info">
+            <strong>${escapeHtml(f.name)}</strong>
+            <br><small style="color:var(--muted);">📅 ${dateStr} — 📦 ${sizeKB} KB</small>
+          </span>
+          <button class="btn-primary btn-sm" onclick="restoreBackup('${escapeHtml(f.name)}')">بازیابی</button>
+        </div>`;
+      }).join('');
+      updateLastBackupDisplay();
+    } catch (err) {
+      listEl.innerHTML = `<p style="padding:12px; color:var(--danger); text-align:center;">خطا: ${escapeHtml(err.message)}</p>`;
+    }
+  }
+
+  async function restoreBackup(filename) {
+    if (!confirm(`⚠️ هشدار!\n\nاین عمل تمام داده‌های فعلی را با داده‌های نسخه پشتیبان «${filename}» جایگزین می‌کند.\n\nآیا مطمئن هستید؟`)) return;
+    const path = `backups/${filename}`;
+    try {
+      const apiUrl = `https://api.github.com/repos/${encodeURIComponent(ghConfig.owner)}/${encodeURIComponent(ghConfig.repo)}/contents/${path.split('/').map(encodeURIComponent).join('/')}`;
+      const res = await fetch(apiUrl, {
+        headers: { 'Authorization': `Bearer ${ghConfig.token}`, 'Accept': 'application/vnd.github+json' }
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const fileData = await res.json();
+      const decoded = JSON.parse(base64ToUtf8(fileData.content));
+      if (!decoded || !Array.isArray(decoded.students)) throw new Error('ساختار فایل معتبر نیست.');
+      if (!confirm(`آیا تأیید می‌کنید که ${decoded.students.length} دانش‌آموز از پشتیبان بازیابی شوند؟`)) return;
+      students = decoded.students;
+      if (Array.isArray(decoded.accounts)) accounts = decoded.accounts;
+      if (Array.isArray(decoded.termsList) && decoded.termsList.length) termsList = decoded.termsList;
+      if (typeof decoded.cardNumber === 'string') {
+        cardNumber = decoded.cardNumber;
+        localStorage.setItem(CARD_KEY, cardNumber);
+      }
+      saveAll(true);
+      alert(`✅ ${decoded.students.length} دانش‌آموز از پشتیبان «${filename}» بازیابی شد.`);
+    } catch (err) {
+      alert('خطا در بازیابی: ' + err.message);
+    }
+  }
+
+  // =========================================================
+  // Push / Pull
+  // =========================================================
   async function syncPushToGitHub(silent = false) {
     if (!ghConfig.owner || !ghConfig.repo || !ghConfig.token) {
-      if (!silent) alert('مشخصات مخزن و توکن کامل نیست.'); return;
+      if (!silent) alert('مشخصات مخزن و توکن کامل نیست.');
+      return;
     }
     const ind = document.getElementById('syncIndicator');
-    ind.innerText = 'در حال بررسی...';
+    if (!silent) ind.innerText = 'در حال بررسی...';
     const apiUrl = `https://api.github.com/repos/${encodeURIComponent(ghConfig.owner)}/${encodeURIComponent(ghConfig.repo)}/contents/${encodeURIComponent(ghConfig.path)}`;
     const headers = { 'Authorization': `Bearer ${ghConfig.token}`, 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' };
     try {
@@ -1048,11 +1448,18 @@
       const payloadObj = { students, accounts, termsList, cardNumber, updatedAt: getTodayJalali() + ' ' + new Date().toLocaleTimeString('fa-IR'), updatedAtMs: now };
       const body = { message: `Update (${getTodayJalali()})`, content: utf8ToBase64(JSON.stringify(payloadObj, null, 2)), ...(sha ? { sha } : {}) };
       const putRes = await fetch(apiUrl, { method: 'PUT', headers, body: JSON.stringify(body) });
-      if (!putRes.ok) { const err = await putRes.json().catch(() => ({})); throw new Error(err.message || ('HTTP ' + putRes.status)); }
+      if (!putRes.ok) {
+        const err = await putRes.json().catch(() => ({}));
+        throw new Error(err.message || ('HTTP ' + putRes.status));
+      }
+      incrementDailyCommitCount();
+      renderDailyCommitDisplay();
       setUnsyncedState(false);
       if (!silent) alert('اطلاعات به گیت‌هاب ارسال شد.');
     } catch (err) {
-      ind.innerText = 'خطا'; if (!silent) alert('خطا: ' + err.message);
+      ind.innerText = 'خطا در ارسال';
+      if (!silent) alert('خطا: ' + err.message);
+      throw err;
     }
   }
 
@@ -1110,7 +1517,12 @@
     document.getElementById('tab-' + tabId).classList.remove('hidden');
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
     if (btn) btn.classList.add('active');
-    if (tabId === 'sync') renderDeleteStudentsList();
+    if (tabId === 'sync') {
+      renderDeleteStudentsList();
+      renderRateLimitInfo();
+      renderBackupsList();
+      updateLastBackupDisplay();
+    }
   }
 
   function addInstallmentField() {
@@ -1473,27 +1885,19 @@
   }
 
   // =========================================================
-  // پیامک گروهی — متن مشترک
+  // پیامک گروهی
   // =========================================================
   function requestGroupSms() {
     requestProtectedAction(openGroupSmsModal, 'برای ارسال پیامک گروهی، کد امنیتی را وارد کنید:');
   }
-
   function buildGroupSmsText() {
-    const lines = [];
-    lines.push('دانش آموز عزیز،');
-    lines.push('لطفا نسبت به تسویه شهریه خود اقدام فرمایید.');
-    lines.push('با تشکر، آموزشگاه مشکات');
-    return lines.join('\n');
+    return ['دانش آموز عزیز،','لطفا نسبت به تسویه شهریه خود اقدام فرمایید.','با تشکر، آموزشگاه مشکات'].join('\n');
   }
-
   function openGroupSmsModal() {
     const debtors = students.filter(s => getDebt(s) > 0);
     if (!debtors.length) { alert('هیچ بدهکاری وجود ندارد.'); return; }
-
     const text = buildGroupSmsText();
     document.getElementById('groupSmsPreview').textContent = text;
-
     const listBox = document.getElementById('groupSmsList');
     listBox.innerHTML = debtors.map(s => {
       const phone = (s.phone || '').replace(/[^\d]/g, '');
@@ -1502,69 +1906,48 @@
       return `<label class="check-item" ${hasPhone ? '' : 'style="opacity:0.55;"'}>
         <input type="checkbox" data-phone="${escapeHtml(phone)}" ${hasPhone ? 'checked' : 'disabled'} onchange="updateGroupSmsCount()" />
         <span class="info">
-          <strong>${escapeHtml(s.name)}</strong>
-          ${s.fatherName ? `<small style="color:var(--muted);"> (${escapeHtml(s.fatherName)})</small>` : ''}
+          <strong>${escapeHtml(s.name)}</strong>${s.fatherName ? ` <small style="color:var(--muted);">(${escapeHtml(s.fatherName)})</small>` : ''}
           <br><small style="color:var(--muted);">📞 ${escapeHtml(phone) || 'بدون شماره'} — بدهی: ${formatMoney(debt)}</small>
           ${hasPhone ? '' : ' <span class="badge badge-unknown" style="font-size:10px;">بدون شماره</span>'}
         </span>
       </label>`;
     }).join('');
-
     updateGroupSmsCount();
     document.getElementById('groupSmsModal').style.display = 'flex';
   }
-
   function updateGroupSmsCount() {
     const checked = document.querySelectorAll('#groupSmsList input[type="checkbox"]:checked');
     document.getElementById('groupSmsCount').innerText = checked.length + ' گیرنده';
   }
-
   function toggleAllGroupSms(select) {
     document.querySelectorAll('#groupSmsList input[type="checkbox"]:not(:disabled)').forEach(cb => { cb.checked = select; });
     updateGroupSmsCount();
   }
-
   function sendGroupSmsNow() {
     const checked = Array.from(document.querySelectorAll('#groupSmsList input[type="checkbox"]:checked'));
     if (!checked.length) return alert('هیچ گیرنده‌ای انتخاب نشده است.');
     const phones = checked.map(cb => cb.getAttribute('data-phone')).filter(p => p && p.length >= 8);
     if (!phones.length) return alert('شماره‌های انتخاب‌شده معتبر نیستند.');
-
     const text = buildGroupSmsText();
     const charCount = Array.from(text).length;
-
     if (phones.length > 30) {
-      if (!confirm(`⚠️ ${phones.length} گیرنده انتخاب شده است.\nارسال با اپ پیامک در برخی گوشی‌ها با این تعداد ممکن است ناقص باشد. ادامه؟`)) return;
+      if (!confirm(`⚠️ ${phones.length} گیرنده انتخاب شده است. ادامه؟`)) return;
     }
-
     const joined = phones.join(',');
     const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
-    const smsUrl = isIOS
-      ? `sms:${joined}&body=${encodeURIComponent(text)}`
-      : `sms:${joined}?body=${encodeURIComponent(text)}`;
-
+    const smsUrl = isIOS ? `sms:${joined}&body=${encodeURIComponent(text)}` : `sms:${joined}?body=${encodeURIComponent(text)}`;
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).catch(() => {});
-
-    const confirmed = confirm(
-      `📱 ارسال پیامک گروهی به ${phones.length} گیرنده\n` +
-      `──────────────────────\n` +
-      `${text}\n` +
-      `──────────────────────\n` +
-      `طول متن: ${charCount} کاراکتر\n` +
-      `⚠️ در iOS ممکن است فقط اولین شماره دریافت کند.\n` +
-      `✅ متن در کلیپ‌بورد کپی شد.\n\n` +
-      `ادامه می‌دهید؟`
-    );
-    if (confirmed) window.location.href = smsUrl;
+    if (confirm(`📱 پیامک گروهی به ${phones.length} گیرنده\n──────────────\n${text}\n──────────────\nطول: ${charCount} کاراکتر\n\nادامه؟`)) {
+      window.location.href = smsUrl;
+    }
   }
 
   // =========================================================
-  // پروفایل دانش‌آموز
+  // پروفایل
   // =========================================================
   function openProfileModal(id) {
     const st = students.find(s => s.id === id);
     if (!st) return;
-
     const paid = getTotalPaid(st);
     const debt = getDebt(st);
     const prevBal = getPrevBalance(st);
@@ -1574,15 +1957,13 @@
 
     const instHtml = instStatuses.length
       ? `<table style="width:100%; border-collapse:collapse; font-size:12.5px;">
-          <thead>
-            <tr style="background:#f1f5f9;">
-              <th style="padding:6px; border:1px solid #e2e8f0;">#</th>
-              <th style="padding:6px; border:1px solid #e2e8f0;">مبلغ</th>
-              <th style="padding:6px; border:1px solid #e2e8f0;">سررسید</th>
-              <th style="padding:6px; border:1px solid #e2e8f0;">پرداخت‌شده</th>
-              <th style="padding:6px; border:1px solid #e2e8f0;">وضعیت</th>
-            </tr>
-          </thead>
+          <thead><tr style="background:#f1f5f9;">
+            <th style="padding:6px; border:1px solid #e2e8f0;">#</th>
+            <th style="padding:6px; border:1px solid #e2e8f0;">مبلغ</th>
+            <th style="padding:6px; border:1px solid #e2e8f0;">سررسید</th>
+            <th style="padding:6px; border:1px solid #e2e8f0;">پرداخت‌شده</th>
+            <th style="padding:6px; border:1px solid #e2e8f0;">وضعیت</th>
+          </tr></thead>
           <tbody>
             ${instStatuses.map(i => {
               let statusBadge = '<span class="badge badge-debt" style="font-size:10px;">پرداخت‌نشده</span>';
@@ -1603,15 +1984,13 @@
     const sortedPayments = (st.payments || []).slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
     const payHtml = sortedPayments.length
       ? `<table style="width:100%; border-collapse:collapse; font-size:12.5px;">
-          <thead>
-            <tr style="background:#f1f5f9;">
-              <th style="padding:6px; border:1px solid #e2e8f0;">#</th>
-              <th style="padding:6px; border:1px solid #e2e8f0;">تاریخ</th>
-              <th style="padding:6px; border:1px solid #e2e8f0;">مبلغ</th>
-              <th style="padding:6px; border:1px solid #e2e8f0;">نوع</th>
-              <th style="padding:6px; border:1px solid #e2e8f0;">توضیحات</th>
-            </tr>
-          </thead>
+          <thead><tr style="background:#f1f5f9;">
+            <th style="padding:6px; border:1px solid #e2e8f0;">#</th>
+            <th style="padding:6px; border:1px solid #e2e8f0;">تاریخ</th>
+            <th style="padding:6px; border:1px solid #e2e8f0;">مبلغ</th>
+            <th style="padding:6px; border:1px solid #e2e8f0;">نوع</th>
+            <th style="padding:6px; border:1px solid #e2e8f0;">توضیحات</th>
+          </tr></thead>
           <tbody>
             ${sortedPayments.map((p, i) => `<tr>
               <td style="padding:5px; border:1px solid #e2e8f0; text-align:center;">${i + 1}</td>
@@ -1645,7 +2024,6 @@
           <div><strong>وضعیت:</strong> ${statusBadge}</div>
         </div>
       </div>
-
       <div class="profile-section">
         <h4>💰 وضعیت مالی</h4>
         <div class="profile-finance">
@@ -1656,20 +2034,10 @@
           <div><span>مانده بدهی</span><strong style="color:${debt > 0 ? 'var(--danger)' : 'var(--success)'};">${formatMoney(Math.abs(debt))}${debt > 0 ? '' : ' (بستانکار)'}</strong></div>
         </div>
       </div>
-
-      <div class="profile-section">
-        <h4>📅 اقساط</h4>
-        ${instHtml}
-      </div>
-
-      <div class="profile-section">
-        <h4>💳 تاریخچه واریزی‌ها (${sortedPayments.length})</h4>
-        ${payHtml}
-      </div>
-
+      <div class="profile-section"><h4>📅 اقساط</h4>${instHtml}</div>
+      <div class="profile-section"><h4>💳 تاریخچه واریزی‌ها (${sortedPayments.length})</h4>${payHtml}</div>
       ${notesHtml}
     `;
-
     document.getElementById('profileActions').innerHTML = `
       <button class="btn-primary btn-sm" onclick="closeModal('profileModal'); openPayModal('${st.id}')">💰 ثبت واریزی</button>
       <button class="btn-warning btn-sm" onclick="closeModal('profileModal'); openEditStudentModal('${st.id}')">✏️ ویرایش</button>
@@ -1678,12 +2046,11 @@
       ${debt > 0 && (st.phone || '').replace(/[^\d]/g, '').length >= 8 ? `<button class="btn-success btn-sm" onclick="closeModal('profileModal'); sendSmsReminder('${st.id}')">📱 پیامک</button>` : ''}
       <button class="btn-danger btn-sm" onclick="closeModal('profileModal')">بستن</button>
     `;
-
     document.getElementById('profileModal').style.display = 'flex';
   }
 
   // =========================================================
-  // حذف دانش‌آموزان
+  // حذف
   // =========================================================
   function renderDeleteStudentsList() {
     const listBox = document.getElementById('deleteStudentsList');
@@ -1692,40 +2059,33 @@
     const filtered = q
       ? students.filter(s => (s.name || '').includes(q) || (s.phone || '').includes(q) || (s.fatherName || '').includes(q))
       : students;
-
     if (!filtered.length) {
       listBox.innerHTML = '<div style="padding:14px; color:var(--muted); text-align:center;">دانش‌آموزی یافت نشد</div>';
       updateDeleteSelectedCount();
       return;
     }
-
     listBox.innerHTML = filtered.map(s => {
       const debt = getDebt(s);
       return `<div class="check-item">
         <input type="checkbox" data-id="${s.id}" onchange="updateDeleteSelectedCount()" />
         <span class="info">
-          <strong>${escapeHtml(s.name)}</strong>
-          ${s.fatherName ? `<small style="color:var(--muted);"> (پدر: ${escapeHtml(s.fatherName)})</small>` : ''}
+          <strong>${escapeHtml(s.name)}</strong>${s.fatherName ? ` <small style="color:var(--muted);">(پدر: ${escapeHtml(s.fatherName)})</small>` : ''}
           <br><small style="color:var(--muted);">${escapeHtml(s.term)} — ${escapeHtml(s.phone) || 'بی‌شماره'} — بدهی: ${formatMoney(debt)}</small>
         </span>
         <button class="btn-danger btn-sm" onclick="requestDeleteStudent('${s.id}')">حذف تکی</button>
       </div>`;
     }).join('');
-
     updateDeleteSelectedCount();
   }
-
   function updateDeleteSelectedCount() {
     const count = document.querySelectorAll('#deleteStudentsList input[type="checkbox"]:checked').length;
     const el = document.getElementById('deleteSelectedCount');
     if (el) el.innerText = count + ' انتخاب';
   }
-
   function toggleAllDeleteCheckboxes(select) {
     document.querySelectorAll('#deleteStudentsList input[type="checkbox"]').forEach(cb => { cb.checked = select; });
     updateDeleteSelectedCount();
   }
-
   function requestDeleteStudent(id) {
     const st = students.find(s => s.id === id);
     if (!st) return;
@@ -1738,15 +2098,13 @@
       }
     }, `حذف دانش‌آموز «${st.name}» — کد امنیتی را وارد کنید:`);
   }
-
   function deleteSelectedStudents() {
     const checked = document.querySelectorAll('#deleteStudentsList input[type="checkbox"]:checked');
     const ids = Array.from(checked).map(cb => cb.getAttribute('data-id'));
     if (!ids.length) return alert('هیچ دانش‌آموزی انتخاب نشده است.');
     const names = ids.map(id => students.find(s => s.id === id)?.name).filter(Boolean);
-
     requestProtectedAction(() => {
-      if (!confirm(`⚠️ هشدار!\n\nآیا از حذف ${ids.length} دانش‌آموز زیر مطمئن هستید؟\n\n${names.slice(0, 10).join('\n')}${names.length > 10 ? `\n... و ${names.length - 10} نفر دیگر` : ''}\n\nتمام اطلاعات این دانش‌آموزان (شهریه، واریزی، اقساط) پاک می‌شود.`)) return;
+      if (!confirm(`⚠️ هشدار!\n\nآیا از حذف ${ids.length} دانش‌آموز زیر مطمئن هستید؟\n\n${names.slice(0, 10).join('\n')}${names.length > 10 ? `\n... و ${names.length - 10} نفر دیگر` : ''}\n\nتمام اطلاعات پاک می‌شود.`)) return;
       students = students.filter(s => !ids.includes(s.id));
       saveAll();
       renderDeleteStudentsList();
@@ -1755,7 +2113,7 @@
   }
 
   // =========================================================
-  // دفتر و پرینت
+  // دفتر
   // =========================================================
   function openLedgerModal(id) {
     activeLedgerStudentId = id;
@@ -1768,7 +2126,6 @@
     refreshLedgerView();
     document.getElementById('ledgerModal').style.display = 'flex';
   }
-
   function refreshLedgerView() {
     const st = students.find(s => s.id === activeLedgerStudentId);
     if (!st) return;
@@ -1782,23 +2139,16 @@
     let statusText = 'تسویه';
     if (balance > 0) statusText = `بدهکار (${formatMoney(balance)})`;
     if (balance < 0) statusText = `بستانکار (${formatMoney(Math.abs(balance))})`;
-
     const rowsHtml = filtered.length
       ? filtered.map((p, i) => `<tr>
-          <td class="row-num">${i + 1}</td>
-          <td>${p.term}</td>
-          <td>${formatMoney(p.amount)}</td>
-          <td>${p.method || '-'}</td>
-          <td>${p.account || '-'}</td>
-          <td>${p.date}</td>
-          <td>${p.note}</td>
+          <td class="row-num">${i + 1}</td><td>${p.term}</td><td>${formatMoney(p.amount)}</td>
+          <td>${p.method || '-'}</td><td>${p.account || '-'}</td><td>${p.date}</td><td>${p.note}</td>
           <td>
             <button class="btn-warning btn-sm" onclick="openPayModal('${st.id}', ${p.origIdx})">ویرایش</button>
             <button class="btn-danger btn-sm" onclick="deletePayment('${st.id}', ${p.origIdx})">حذف</button>
           </td>
         </tr>`).join('')
       : '<tr><td colspan="8" style="text-align:center;">واریزی ثبت نشده</td></tr>';
-
     const instSummary = st.installments.length
       ? st.installments.map(i => `${Number(i.amount).toLocaleString('fa-IR')} (${i.dueDate})`).join(' | ')
       : 'ثبت نشده';
@@ -1806,7 +2156,6 @@
     const totalOwedDisplay = isFeeUnknown(st) && prevBal === 0 ? 'نامشخص' : formatMoney(getTotalOwed(st));
     const prevBalLine = prevBal !== 0 ? `<div><strong>مانده قبلی:</strong> ${formatMoney(prevBal)} | <strong>جمع کل:</strong> ${totalOwedDisplay}</div>` : '';
     const infoLine = `<div><strong>نام پدر:</strong> ${st.fatherName || '-'} | <strong>رشته:</strong> ${st.fieldOfStudy || '-'} | <strong>همراه:</strong> ${st.phone || '-'}</div>`;
-
     document.getElementById('ledgerTitle').innerText = 'ریز واریزی‌ها: ' + st.name;
     document.getElementById('ledgerContent').innerHTML = `
       <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:12px; margin-bottom:10px; line-height:1.9;">
@@ -1833,7 +2182,6 @@
       </p>
       <div class="sign-box"><div class="sign-item">امضای دانش‌آموز / ولی</div><div class="sign-item">امضای آموزشگاه</div></div>`;
   }
-
   function printReceipt() {
     document.getElementById('receiptPrintArea').classList.remove('hidden');
     window.print();
@@ -1879,6 +2227,9 @@
     }
   }
 
+  // =========================================================
+  // اکسل
+  // =========================================================
   function downloadXLSXFile(filename, sheetName, aoaData) {
     if (typeof XLSX === 'undefined') return alert('کتابخانه اکسل بارگذاری نشده.');
     const ws = XLSX.utils.aoa_to_sheet(aoaData);
@@ -1933,7 +2284,6 @@
           const fieldOfStudy = String(rn['رشته تحصیلی'] || rn['رشته'] || '').trim();
           const phone = normalizeDigits(rn['شماره همراه'] || rn['شماره تماس'] || rn['موبایل'] || '').replace(/[^\d+]/g, '');
           const rawTerm = String(rn['ترم'] || termsList[0] || '').trim();
-          // شهریه: اگر خالی بود، null (نامشخص) ذخیره شود
           const rawFee = rn['شهریه کل'] ?? rn['شهریه'] ?? '';
           const feeEmpty = String(rawFee).trim() === '';
           const totalFee = feeEmpty ? null : parseNumberValue(rawFee);
@@ -1966,7 +2316,7 @@
   }
 
   function exportDebtorsXLSX() {
-    const data = [['ردیف', 'نام', 'نام پدر', 'رشته', 'همراه', 'ترم', 'شهریه', 'مانده قبل', 'جمع قابل پرداخت', 'پرداختی', 'بدهی', 'اقساط', 'توضیحات']];
+    const data = [['ردیف','نام','نام پدر','رشته','همراه','ترم','شهریه','مانده قبل','جمع قابل پرداخت','پرداختی','بدهی','اقساط','توضیحات']];
     let i = 0;
     students.forEach(st => {
       const d = getDebt(st);
@@ -1984,7 +2334,7 @@
   }
 
   function exportAllXLSX() {
-    const data = [['ردیف', 'نام', 'نام پدر', 'رشته', 'همراه', 'ترم', 'شهریه', 'مانده قبل', 'جمع قابل پرداخت', 'پرداختی', 'اختلاف', 'وضعیت', 'اقساط', 'توضیحات']];
+    const data = [['ردیف','نام','نام پدر','رشته','همراه','ترم','شهریه','مانده قبل','جمع قابل پرداخت','پرداختی','اختلاف','وضعیت','اقساط','توضیحات']];
     students.forEach((st, idx) => {
       const b = getDebt(st);
       const status = b > 0 ? 'بدهکار' : (b < 0 ? 'بستانکار' : 'تسویه');
@@ -1999,7 +2349,7 @@
   }
 
   function exportPaymentsLogXLSX() {
-    const data = [['ردیف', 'نام', 'ترم', 'مبلغ', 'نوع', 'حساب', 'تاریخ', 'توضیحات']];
+    const data = [['ردیف','نام','ترم','مبلغ','نوع','حساب','تاریخ','توضیحات']];
     let i = 0;
     students.forEach(st => {
       (st.payments || []).forEach(p => {
@@ -2049,6 +2399,9 @@
     return [...st.installments].map(i => normalizeDigits(i.dueDate) || '9999/99/99').sort()[0];
   }
 
+  // =========================================================
+  // Render
+  // =========================================================
   function renderOverview() {
     let totalAll = 0, paidAll = 0, debtAll = 0, debtorsCount = 0;
     const termMap = {};
@@ -2084,7 +2437,6 @@
     }
   }
 
-  // ✅ نمایش «نامشخص» برای جمع قابل پرداخت وقتی شهریه null است
   function buildTotalDisplay(st, prevBal) {
     if (prevBal !== 0) {
       const feeStr = isFeeUnknown(st) ? 'نامشخص' : formatMoney(getFeeNumber(st));
@@ -2191,6 +2543,9 @@
     modal.addEventListener('click', function(e) { if (e.target === this) this.style.display = 'none'; });
   });
 
+  // =========================================================
+  // Init
+  // =========================================================
   document.getElementById('todayJalaliBar').innerText = 'تاریخ شمسی امروز: ' + getTodayJalaliDisplay() + ' (' + getTodayJalali() + ')';
   document.getElementById('ghOwnerInput').value = ghConfig.owner || '';
   document.getElementById('ghRepoInput').value = ghConfig.repo || '';
@@ -2198,6 +2553,15 @@
   document.getElementById('ghTokenInput').value = ghConfig.token || '';
   document.getElementById('cardNumberInput').value = cardNumber || '';
   setUnsyncedState(false);
+
+  // Auto-sync toggle state
+  updateHeaderButtons();
+  const autoToggle = document.getElementById('autoSyncToggle');
+  if (autoToggle) autoToggle.checked = autoSyncEnabled;
+
+  // Display initial stats
+  renderDailyCommitDisplay();
+  updateLastBackupDisplay();
 
   addInstallmentField();
   addExistingInstallmentField();
